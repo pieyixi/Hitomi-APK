@@ -144,6 +144,7 @@
 
     <!-- Gallery List -->
     <string name="gallery_list_search_bar_hint_exhentai">搜索 Hitomi</string>
+    <string name="gallery_card_loading">正在加载…</string>
     <string name="gallery_list_search_bar_hint_e_hentai">搜索 Hitomi</string>
     <string name="gallery_list_search_bar_open_gallery">打开画廊</string>
     <string name="gallery_list_empty_hit">什么都没有找到</string>

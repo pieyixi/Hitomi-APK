@@ -20,6 +20,7 @@ class FirstPageProgressTest {
     private class Helper(private val context: Context) : ContentLayout.ContentHelper<GalleryInfo>() {
         var requestedTask = -1
         val appended = mutableListOf<Pair<Int, Int>>()
+        val replaced = mutableListOf<Int>()
 
         override fun getPageData(taskId: Int, type: Int, page: Int) { requestedTask = taskId }
         override fun getPageData(taskId: Int, type: Int, page: Int, append: String?) = Unit
@@ -30,6 +31,8 @@ class FirstPageProgressTest {
         override fun notifyItemRangeInserted(positionStart: Int, itemCount: Int) {
             appended += positionStart to itemCount
         }
+        override fun notifyItemReplaced(position: Int) { replaced += position }
+        override fun isPendingRow(row: GalleryInfo) = row.pendingLoad
         override fun isDuplicate(d1: GalleryInfo, d2: GalleryInfo) = d1.gid == d2.gid
     }
 
@@ -50,7 +53,7 @@ class FirstPageProgressTest {
         helper.firstRefresh()
         val task = helper.requestedTask
         val initial = row(2)
-        helper.showFirstRows(task, result(), listOf(initial))
+        helper.showPartialPage(task, result(), listOf(initial))
         assertTrue(helper.hasPartialFirstPage())
         assertFalse(helper.canGoTo())
         assertSame(initial, helper.getDataAt(0))
@@ -63,11 +66,30 @@ class FirstPageProgressTest {
         assertEquals(listOf(1 to 2), helper.appended)
     }
 
+    @Test fun `a slow leading card fills its own slot and keeps ready cards bound`() {
+        val helper = helper()
+        helper.firstRefresh()
+        val task = helper.requestedTask
+        val first = row(2).apply { pendingLoad = true }
+        val second = row(5)
+        val third = row(7).apply { pendingLoad = true }
+        helper.showPartialPage(task, result(), listOf(first, second, third))
+        val readyFirst = row(2)
+        helper.showPartialPage(task, result(), listOf(readyFirst, second, third))
+        helper.onGetPageData(task, result(), listOf(readyFirst, second, row(7)))
+
+        assertEquals(listOf(0, 2), helper.replaced)
+        assertEquals(emptyList<Pair<Int, Int>>(), helper.appended)
+        assertSame(second, helper.getDataAt(1))
+        assertTrue(helper.data.none { it.pendingLoad })
+        assertFalse(helper.hasPartialFirstPage())
+    }
+
     @Test fun `a superseded request cannot append to a replacement page`() {
         val helper = helper()
         helper.firstRefresh()
         val oldTask = helper.requestedTask
-        helper.showFirstRows(oldTask, result(), listOf(row(1)))
+        helper.showPartialPage(oldTask, result(), listOf(row(1)))
         helper.firstRefresh()
         val newTask = helper.requestedTask
         helper.onGetPageData(newTask, result(), listOf(row(3)))

@@ -64,6 +64,7 @@ public class ContentLayout extends FrameLayout {
     private RefreshLayout mRefreshLayout;
     private EasyRecyclerView mRecyclerView;
     private FastScroller mFastScroller;
+    private View mPartialPageProgress;
 
     private ContentHelper mContentHelper;
 
@@ -94,6 +95,7 @@ public class ContentLayout extends FrameLayout {
 
         mRefreshLayout = mContentView.findViewById(R.id.refresh_layout);
         mFastScroller = mContentView.findViewById(R.id.fast_scroller);
+        mPartialPageProgress = mContentView.findViewById(R.id.partial_page_progress);
         mRecyclerView = mRefreshLayout.findViewById(R.id.recycler_view);
 
         mFastScroller.attachToRecyclerView(mRecyclerView);
@@ -158,6 +160,11 @@ public class ContentLayout extends FrameLayout {
         mRecyclerView.setPadding(mRecyclerView.getPaddingLeft(),
                 mRecyclerView.getPaddingTop(), mRecyclerView.getPaddingRight(),
                 mRecyclerViewOriginBottom + fitPaddingBottom);
+        FrameLayout.LayoutParams progress = (FrameLayout.LayoutParams) mPartialPageProgress.getLayoutParams();
+        if (progress.bottomMargin != fitPaddingBottom) {
+            progress.bottomMargin = fitPaddingBottom;
+            mPartialPageProgress.setLayoutParams(progress);
+        }
     }
 
     @Override
@@ -263,7 +270,13 @@ public class ContentLayout extends FrameLayout {
         private int mCurrentTaskType;
         private int mCurrentTaskPage;
         private int mPreviewTaskId = IntIdGenerator.INVALID_ID;
-        private int mPreviewRows;
+        private View mPartialPageProgress;
+        private boolean mWaitingAtPartialEdge;
+        private final Runnable mShowPartialIndicator = () -> {
+            if (hasPartialFirstPage() && mWaitingAtPartialEdge) {
+                mPartialPageProgress.setVisibility(View.VISIBLE);
+            }
+        };
 
         private int mNextPageScrollSize;
 
@@ -272,6 +285,10 @@ public class ContentLayout extends FrameLayout {
         private final RecyclerView.OnScrollListener mOnScrollListener = new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
+                updatePartialIndicator();
+                if (hasPartialFirstPage()) {
+                    return;
+                }
                 if (!mRefreshLayout.isRefreshing() && mRefreshLayout.isAlmostBottom() && (mEndPage < mPages || mNextPage == -1 || mPages == -1)) {
                     // Get next page
                     mRefreshLayout.setFooterRefreshing(true);
@@ -353,6 +370,7 @@ public class ContentLayout extends FrameLayout {
             mProgressView = contentLayout.mProgressView;
             mTipView = contentLayout.mTipView;
             mContentView = contentLayout.mContentView;
+            mPartialPageProgress = contentLayout.mPartialPageProgress;
 
             mRefreshLayout = contentLayout.mRefreshLayout;
             mRecyclerView = contentLayout.mRecyclerView;
@@ -397,6 +415,18 @@ public class ContentLayout extends FrameLayout {
         protected abstract void notifyItemRangeRemoved(int positionStart, int itemCount);
 
         protected abstract void notifyItemRangeInserted(int positionStart, int itemCount);
+
+        protected void notifyItemReplaced(int position) {
+            notifyDataSetChanged();
+        }
+
+        protected boolean isPendingRow(E row) {
+            return false;
+        }
+
+        protected boolean nudgeAfterAppend() {
+            return true;
+        }
 
         protected void onScrollToPosition(int postion) {
         }
@@ -516,30 +546,63 @@ public class ContentLayout extends FrameLayout {
             return mPreviewTaskId != IntIdGenerator.INVALID_ID && mCurrentTaskId == mPreviewTaskId;
         }
 
-        public void showFirstRows(int taskId, GalleryListParser.Result result, List<E> rows) {
-            if (!isCurrentTask(taskId) || mCurrentTaskPage != 0 || hasPartialFirstPage()) return;
-            onGetPageData(taskId, result, rows);
-            mPreviewTaskId = taskId;
-            mPreviewRows = rows.size();
+        public void showPartialPage(int taskId, GalleryListParser.Result result, List<E> rows) {
+            if (!isCurrentTask(taskId) || mCurrentTaskPage != 0 || rows.isEmpty()) return;
+            if (hasPartialFirstPage()) {
+                mergePartialPage(rows);
+            } else {
+                resultCount = result.resultCount;
+                mPreviewTaskId = taskId;
+                onGetPageData(taskId, result.pages, result.nextPage, rows);
+            }
+            mRecyclerView.postOnAnimation(this::updatePartialIndicator);
+        }
+
+        private void mergePartialPage(List<E> snapshot) {
+            int previousSize = mData.size();
+            int shared = Math.min(previousSize, snapshot.size());
+            for (int index = 0; index < shared; index++) {
+                E next = snapshot.get(index);
+                E old = mData.get(index);
+                // Published objects stay live so local favourite changes survive following snapshots.
+                if (old == next || !isPendingRow(old)) continue;
+                mData.set(index, next);
+                onRemoveData(old);
+                onAddData(next);
+                notifyItemReplaced(index);
+            }
+            if (snapshot.size() > previousSize) {
+                List<E> tail = snapshot.subList(previousSize, snapshot.size());
+                mData.addAll(tail);
+                onAddData(tail);
+                mPageDivider.set(0, mData.size());
+                notifyItemRangeInserted(previousSize, tail.size());
+            }
+        }
+
+        private void updatePartialIndicator() {
+            boolean waiting = hasPartialFirstPage() && !mRecyclerView.canScrollVertically(1);
+            if (mWaitingAtPartialEdge == waiting) return;
+            mWaitingAtPartialEdge = waiting;
+            if (waiting) {
+                mPartialPageProgress.postDelayed(mShowPartialIndicator, 120);
+            } else {
+                mPartialPageProgress.removeCallbacks(mShowPartialIndicator);
+                mPartialPageProgress.setVisibility(View.GONE);
+            }
         }
 
         public void onGetPageData(int taskId, GalleryListParser.Result result, List<E> data) {
             if (!isCurrentTask(taskId)) return;
             if (hasPartialFirstPage()) {
-                mPreviewTaskId = IntIdGenerator.INVALID_ID;
                 mPages = result.pages;
                 mNextPage = result.nextPage;
-                List<E> tail = new ArrayList<>(data.subList(mPreviewRows, data.size()));
-                removeDuplicateData(tail, 0, mData.size());
-                int start = mData.size();
-                mData.addAll(tail);
-                mPageDivider.set(0, mData.size());
-                if (!tail.isEmpty()) {
-                    onAddData(tail);
-                    notifyItemRangeInserted(start, tail.size());
-                }
+                mergePartialPage(data);
+                mPreviewTaskId = IntIdGenerator.INVALID_ID;
+                updatePartialIndicator();
                 return;
             }
+            updatePartialIndicator();
             if (mCurrentTaskType != TYPE_NEXT_PAGE_KEEP_POS && mCurrentTaskType != TYPE_NEXT_PAGE) {
                 firstHref = result.firstHref;
                 prevHref = result.prevHref;
@@ -730,8 +793,10 @@ public class ContentLayout extends FrameLayout {
 
                 if (mRecyclerView.isAttachedToWindow()) {
                     if (mCurrentTaskType == TYPE_NEXT_PAGE_KEEP_POS) {
-                        mRecyclerView.stopScroll();
-                        mRecyclerView.smoothScrollBy(0, mNextPageScrollSize);
+                        if (nudgeAfterAppend()) {
+                            mRecyclerView.stopScroll();
+                            mRecyclerView.smoothScrollBy(0, mNextPageScrollSize);
+                        }
                     } else {
                         mRecyclerView.stopScroll();
                         RecyclerView.LayoutManager manager = mRecyclerView.getLayoutManager();
@@ -850,7 +915,19 @@ public class ContentLayout extends FrameLayout {
 
         public void onGetException(int taskId, Exception e) {
             if (mCurrentTaskId == taskId) {
+                if (hasPartialFirstPage()) {
+                    for (int index = mData.size() - 1; index >= 0; index--) {
+                        E row = mData.get(index);
+                        if (isPendingRow(row)) {
+                            mData.remove(index);
+                            onRemoveData(row);
+                            notifyItemRangeRemoved(index, 1);
+                        }
+                    }
+                    mPageDivider.set(0, mData.size());
+                }
                 mPreviewTaskId = IntIdGenerator.INVALID_ID;
+                updatePartialIndicator();
                 mRefreshLayout.setHeaderRefreshing(false);
                 mRefreshLayout.setFooterRefreshing(false);
 
@@ -959,6 +1036,7 @@ public class ContentLayout extends FrameLayout {
 
         protected void cancelCurrentTask() {
             mCurrentTaskId = mIdGenerator.nextId();
+            updatePartialIndicator();
             mRefreshLayout.setHeaderRefreshing(false);
             mRefreshLayout.setFooterRefreshing(false);
         }

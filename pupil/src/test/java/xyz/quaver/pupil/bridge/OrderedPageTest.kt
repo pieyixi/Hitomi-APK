@@ -10,23 +10,23 @@ import org.junit.Test
 
 class OrderedPageTest {
     @Test
-    fun firstRowsRenderWhileLaterItemsAreStillWaiting() = runBlocking {
-        val laterRows = CompletableDeferred<Unit>()
-        val first = CompletableDeferred<List<Int>>()
+    fun aReadyCardDoesNotWaitForTheFirstCardOrAFixedBatch() = runBlocking {
+        val otherRows = CompletableDeferred<Unit>()
+        val first = CompletableDeferred<List<Int?>>()
         val page = async {
             loadOrderedPage(intArrayOf(8, 5, 1, 3, 9, 7), { first.complete(it) }) { id ->
-                if (id == 9 || id == 7) laterRows.await()
+                if (id != 5) otherRows.await()
                 id
             }
         }
-        assertEquals(listOf(8, 5, 1, 3), withTimeout(2_000) { first.await() })
+        assertEquals(listOf(null, 5, null, null, null, null), withTimeout(2_000) { first.await() })
         assertFalse(page.isCompleted)
-        laterRows.complete(Unit)
+        otherRows.complete(Unit)
         assertEquals(listOf(8, 5, 1, 3, 9, 7), page.await())
     }
 
     @Test
-    fun shortPagesOnlyEmitTheFinalResult() = runBlocking {
+    fun alreadyReadyPagesOnlyEmitTheFinalResult() = runBlocking {
         var emitted = false
         val result = loadOrderedPage(intArrayOf(2, 1), { emitted = true }) { it }
         assertFalse(emitted)

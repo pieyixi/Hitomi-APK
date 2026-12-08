@@ -337,22 +337,28 @@ class SceneTransitionTest {
         assertFalse(stage.isFinishing)
     }
 
-    @Test fun `settings held back progress fades through the parent and reverses without a pop`() {
+    @Test fun `settings held back gesture keeps its parent visible and reverses without a pop`() {
         val (stage, settings) = settingsWithChild()
         val front = settings.childFragmentManager.primaryNavigationFragment!!.requireView()
         val headers = settings.childFragmentManager.findFragmentByTag("settings:headers")!!.requireView()
         fun event(p: Float) = androidx.activity.BackEventCompat(0f, 120f, p, androidx.activity.BackEventCompat.EDGE_RIGHT)
         stage.onBackPressedDispatcher.dispatchOnBackStarted(event(0f))
         stage.onBackPressedDispatcher.dispatchOnBackProgressed(event(.15f))
-        assertTrue(front.alpha in .01f.. .99f)
-        assertEquals(0f, headers.alpha, .001f)
-        stage.onBackPressedDispatcher.dispatchOnBackProgressed(event(.7f))
+        val earlyAlpha = front.alpha
+        val earlyPosition = front.translationX
+        assertTrue(earlyAlpha in .01f.. .99f)
+        assertEquals(1f, headers.alpha, .001f)
+        stage.onBackPressedDispatcher.dispatchOnBackProgressed(event(.35f))
+        assertTrue(front.alpha > 0f)
+        assertEquals(1f, headers.alpha, .001f)
+        stage.onBackPressedDispatcher.dispatchOnBackProgressed(event(.8f))
         assertEquals(0f, front.alpha, .001f)
-        assertTrue(headers.alpha in .01f.. .99f)
+        assertEquals(1f, headers.alpha, .001f)
         assertTrue(headers.translationX < 0f)
         stage.onBackPressedDispatcher.dispatchOnBackProgressed(event(.15f))
-        assertTrue(front.alpha > .4f)
-        assertEquals(0f, headers.alpha, .001f)
+        assertEquals(earlyAlpha, front.alpha, .001f)
+        assertEquals(earlyPosition, front.translationX, .001f)
+        assertEquals(1f, headers.alpha, .001f)
         assertEquals(1, settings.childFragmentManager.backStackEntryCount)
         stage.onBackPressedDispatcher.dispatchOnBackCancelled(); settle()
         assertEquals(1f, front.alpha, .001f)

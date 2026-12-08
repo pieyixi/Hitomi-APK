@@ -105,6 +105,8 @@ public class GalleryInfo implements Parcelable {
     };
 
     public long gid;
+    // Only used by a live list request. Pending rows are never saved.
+    public boolean pendingLoad;
     public String token;
     public String title;
     public String titleJpn;

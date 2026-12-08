@@ -719,6 +719,9 @@ public final class GalleryListScene extends BaseScene
         mAdapter = new GalleryListAdapter(inflater, resources,
                 mRecyclerView, Settings.getListMode());
 
+        if (mRecyclerView.getItemAnimator() instanceof androidx.recyclerview.widget.SimpleItemAnimator animator) {
+            animator.setSupportsChangeAnimations(false);
+        }
         mAdapter.setThumbItemClickListener(this::onThumbItemClick);
         mRecyclerView.setSelector(Ripple.generateRippleDrawable(context, !AttrResources.getAttrBoolean(context, androidx.appcompat.R.attr.isLightTheme), new ColorDrawable(Color.TRANSPARENT)));
         mRecyclerView.setDrawSelectorOnTop(true);
@@ -805,6 +808,7 @@ public final class GalleryListScene extends BaseScene
 
 
     private void onThumbItemClick(int position, View view, GalleryInfo gi) {
+        if (gi == null || gi.pendingLoad) return;
         LoadImageViewNew thumb = view.findViewById(R.id.thumb_new);
         if (thumb.mFailed) {
             thumb.load();
@@ -1375,7 +1379,7 @@ public final class GalleryListScene extends BaseScene
         if (null == mHelper || null == mRecyclerView) {
             return false;
         }
-        if (gi == null) {
+        if (gi == null || gi.pendingLoad) {
             return true;
         }
         if (null != alertDialog) {
@@ -1403,7 +1407,7 @@ public final class GalleryListScene extends BaseScene
             return false;
         }
 
-        if (gi == null) {
+        if (gi == null || gi.pendingLoad) {
             return true;
         }
 
@@ -1597,6 +1601,13 @@ public final class GalleryListScene extends BaseScene
                 break;
             case 3:
                 List<GalleryInfo> gInfoL = mHelper.getData();
+                if (mHelper.hasPartialFirstPage()) {
+                    List<GalleryInfo> ready = new ArrayList<>();
+                    for (GalleryInfo item : gInfoL) {
+                        if (!item.pendingLoad) ready.add(item);
+                    }
+                    gInfoL = ready;
+                }
                 if (gInfoL == null || gInfoL.isEmpty()) {
                     return;
                 }
@@ -2099,18 +2110,23 @@ public final class GalleryListScene extends BaseScene
             mHelper.setEmptyString(emptyString);
 //            mHelper.onGetPageData(taskId, result.pages, result.nextPage, result.galleryInfoList);
             mHelper.onGetPageData(taskId, result, result.galleryInfoList);
-            if (mHitomiAnchor >= 0 && mRecyclerView != null) mRecyclerView.post(() -> {
-                if (mHelper == null || mRecyclerView == null) return;
-                for (int index = 0; index < mHelper.size(); index++) {
-                    GalleryInfo info = mHelper.getDataAtEx(index);
-                    if (info != null && info.gid == mHitomiAnchor) {
-                        com.hippo.easyrecyclerview.LayoutManagerUtils.scrollToPositionWithOffset(mRecyclerView.getLayoutManager(), index, mHitomiOffset);
-                        break;
-                    }
-                }
-                mHitomiAnchor = -1L;
-            });
+            restoreIncomingAnchor();
         }
+    }
+
+    private void restoreIncomingAnchor() {
+        if (mHitomiAnchor < 0 || mHelper == null || mRecyclerView == null) return;
+        RecyclerView.LayoutManager layout = mRecyclerView.getLayoutManager();
+        if (layout != null) {
+            for (int index = 0; index < mHelper.size(); index++) {
+                GalleryInfo info = mHelper.getDataAtEx(index);
+                if (info != null && info.gid == mHitomiAnchor) {
+                    com.hippo.easyrecyclerview.LayoutManagerUtils.scrollToPositionWithOffset(layout, index, mHitomiOffset);
+                    break;
+                }
+            }
+        }
+        mHitomiAnchor = -1L;
     }
 
     private void onGetGalleryListFailure(Exception e, int taskId) {
@@ -2227,6 +2243,12 @@ public final class GalleryListScene extends BaseScene
         private EhRequest listRequest;
         private boolean refreshNetwork;
 
+        @Override
+        public void destroy() {
+            cancelCurrentTask();
+            super.destroy();
+        }
+
         void cancelListRequest() {
             if (listRequest != null) {
                 listRequest.cancel();
@@ -2341,6 +2363,21 @@ public final class GalleryListScene extends BaseScene
         }
 
         @Override
+        protected void notifyItemReplaced(int position) {
+            if (mAdapter != null) mAdapter.notifyItemChanged(position);
+        }
+
+        @Override
+        protected boolean isPendingRow(GalleryInfo row) {
+            return row.pendingLoad;
+        }
+
+        @Override
+        protected boolean nudgeAfterAppend() {
+            return false;
+        }
+
+        @Override
         public void onShowView(View hiddenView, View shownView) {
             if (null != mSearchBarMover) {
                 mSearchBarMover.showSearchBar();
@@ -2369,6 +2406,8 @@ public final class GalleryListScene extends BaseScene
 
         private final int mTaskId;
         private final boolean firstPage;
+        private GalleryListParser.Result pendingPreview;
+        private boolean previewPosted;
 
         public GetGalleryListListener(Context context, int stageId, String sceneTag, int taskId) {
             this(context, stageId, sceneTag, taskId, false);
@@ -2386,13 +2425,47 @@ public final class GalleryListScene extends BaseScene
         @Override
         public void onFirstRows(GalleryListParser.Result result) {
             GalleryListScene scene = getScene();
-            if (scene != null && scene.mHelper != null) {
-                scene.mHelper.showFirstRows(mTaskId, result, result.galleryInfoList);
+            if (scene == null || scene.mHelper == null || scene.mRecyclerView == null ||
+                    !scene.mHelper.isCurrentTask(mTaskId)) return;
+            pendingPreview = result;
+            if (previewPosted) return;
+            previewPosted = true;
+            GalleryListHelper owner = scene.mHelper;
+            scene.mRecyclerView.postOnAnimation(() -> renderPreview(owner));
+        }
+
+        private void renderPreview(GalleryListHelper owner) {
+            previewPosted = false;
+            GalleryListParser.Result result = pendingPreview;
+            pendingPreview = null;
+            GalleryListScene scene = getScene();
+            if (result == null || scene == null || scene.mHelper != owner || scene.mRecyclerView == null ||
+                    !owner.isCurrentTask(mTaskId)) return;
+            List<GalleryInfo> rows = result.galleryInfoList;
+            if (scene.mAdapter == null) return;
+            if (scene.mAdapter.getType() == GalleryAdapterNew.TYPE_GRID) {
+                // Its card heights depend on image dimensions. Append only fully sized cards.
+                int ready = 0;
+                while (ready < rows.size() && !rows.get(ready).pendingLoad) ready++;
+                rows = rows.subList(0, ready);
             }
+            if (scene.mHitomiAnchor >= 0) {
+                boolean containsAnchor = false;
+                for (GalleryInfo row : rows) {
+                    if (row.gid == scene.mHitomiAnchor) {
+                        containsAnchor = true;
+                        break;
+                    }
+                }
+                if (!containsAnchor) return;
+            }
+            scene.mHelper.showPartialPage(mTaskId, result, rows);
+            scene.restoreIncomingAnchor();
         }
 
         @Override
         public void onSuccess(GalleryListParser.Result result) {
+            pendingPreview = null;
             GalleryListScene scene = getScene();
             if (scene != null) {
                 scene.onGetGalleryListSuccess(result, mTaskId);
@@ -2401,6 +2474,7 @@ public final class GalleryListScene extends BaseScene
 
         @Override
         public void onFailure(Exception e) {
+            pendingPreview = null;
             GalleryListScene scene = getScene();
             if (scene != null) {
                 scene.onGetGalleryListFailure(e, mTaskId);
@@ -2409,6 +2483,7 @@ public final class GalleryListScene extends BaseScene
 
         @Override
         public void onCancel() {
+            pendingPreview = null;
         }
 
         @Override

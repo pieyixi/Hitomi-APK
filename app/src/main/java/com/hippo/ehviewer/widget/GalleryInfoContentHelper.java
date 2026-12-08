@@ -52,13 +52,13 @@ public abstract class GalleryInfoContentHelper extends ContentLayout.ContentHelp
 
   @Override
   protected void onAddData(GalleryInfo data) {
-    map.put(data.gid, data);
+    if (!data.pendingLoad) map.put(data.gid, data);
   }
 
   @Override
   protected void onAddData(List<GalleryInfo> data) {
     for (GalleryInfo info : data) {
-      map.put(info.gid, info);
+      onAddData(info);
     }
   }
 

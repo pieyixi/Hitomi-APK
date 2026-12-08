@@ -127,10 +127,10 @@ object PupilData {
     @JvmStatic fun info(context: Context, id: Int): GalleryInfo = runBlocking(Dispatchers.IO) {
         loadInfo(context, id)
     }
-    suspend fun <T> loadPage(
-        context: Context, ids: IntArray, firstRows: ((List<T>) -> Unit)?,
+    suspend fun <T : Any> loadPage(
+        context: Context, ids: IntArray, partial: ((List<T?>) -> Unit)?,
         map: suspend (Int, GalleryInfo?) -> T,
-    ): List<T> = loadOrderedPage(ids, firstRows) { id ->
+    ): List<T> = loadOrderedPage(ids, partial) { id ->
         val info = try {
             withTimeoutOrNull(20_000) { Cache.getInstance(context, id).getGalleryInfo() }
         } catch (e: CancellationException) {
@@ -143,6 +143,16 @@ object PupilData {
 
     suspend fun thumbnailUrl(id: Int, image: GalleryFiles, small: Boolean): String =
         hitomiClient.urlFromUrlFromHash(id, image, if (small) "webpsmalltn" else "webpbigtn", "webp", "tn")
+
+    suspend fun prepareThumbnailRouting() {
+        try {
+            hitomiClient.gg.b()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // A speculative request must not fail the list. The actual cover can retry.
+        }
+    }
 
     @JvmStatic fun thumbnail(id: Int, image: GalleryFiles, small: Boolean): String = runBlocking(Dispatchers.IO) {
         thumbnailUrl(id, image, small)

@@ -230,13 +230,16 @@ abstract class GalleryAdapterNew extends RecyclerView.Adapter<GalleryAdapterNew.
             return;
         }
 
-        holder.boundGid = gi.gid;
+        holder.boundGid = gi.pendingLoad ? -1 : gi.gid;
+        holder.category.setVisibility(gi.pendingLoad ? View.INVISIBLE : View.VISIBLE);
+        holder.thumb.setEnabled(!gi.pendingLoad);
         if (gi.thumb == null) holder.thumb.unload();
         switch (mType) {
             default:
             case TYPE_LIST: {
-                holder.thumb.load(EhCacheKeyFactory.getThumbKey(gi.gid), gi.thumb);
-                holder.title.setText(EhUtils.getSuitableTitle(gi));
+                if (!gi.pendingLoad) holder.thumb.load(EhCacheKeyFactory.getThumbKey(gi.gid), gi.thumb);
+                if (gi.pendingLoad) holder.title.setText(R.string.gallery_card_loading);
+                else holder.title.setText(EhUtils.getSuitableTitle(gi));
                 holder.uploader.setText(gi.uploader);
                 if(!Settings.getShowGalleryRating()){
                     holder.rating.setVisibility(View.INVISIBLE);
@@ -282,7 +285,7 @@ abstract class GalleryAdapterNew extends RecyclerView.Adapter<GalleryAdapterNew.
                     holder.simpleLanguage.setVisibility(View.VISIBLE);
                 }
                 holder.favourite.setVisibility((mShowFavourite && gi.favoriteSlot >= -1 && gi.favoriteSlot <= 10) ? View.VISIBLE : View.GONE);
-                holder.downloaded.setVisibility(mDownloadManager.containDownloadInfo(gi.gid) ? View.VISIBLE : View.GONE);
+                holder.downloaded.setVisibility(!gi.pendingLoad && mDownloadManager.containDownloadInfo(gi.gid) ? View.VISIBLE : View.GONE);
                 break;
             }
             case TYPE_GRID: {
@@ -301,7 +304,7 @@ abstract class GalleryAdapterNew extends RecyclerView.Adapter<GalleryAdapterNew.
                 break;
             }
         }
-        ViewCompat.setTransitionName(holder.thumb, TransitionNameFactory.getThumbTransitionName(gi.gid));
+        ViewCompat.setTransitionName(holder.thumb, gi.pendingLoad ? null : TransitionNameFactory.getThumbTransitionName(gi.gid));
     }
 
     @Override public void onViewRecycled(@NonNull GalleryHolder holder) {

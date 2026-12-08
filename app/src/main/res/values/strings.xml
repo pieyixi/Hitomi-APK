@@ -98,6 +98,7 @@
 
     <string name="recaptcha_none">Tap here</string>
     <string name="recaptcha_loading">Loading…</string>
+    <string name="gallery_card_loading">Loading…</string>
     <string name="recaptcha_failure">Failed</string>
 
     <string name="sign_in">Sign in</string>

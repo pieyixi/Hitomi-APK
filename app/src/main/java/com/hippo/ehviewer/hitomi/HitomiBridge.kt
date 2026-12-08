@@ -12,6 +12,7 @@ import com.hippo.ehviewer.client.parser.GalleryPageParser
 import com.hippo.ehviewer.spider.SpiderInfo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import xyz.quaver.pupil.bridge.PupilData
@@ -39,6 +40,9 @@ object HitomiBridge {
         val relatedId = uri.getQueryParameter("related")?.toIntOrNull()
         val count = PupilData.perPage()
         val requestedPage = uri.getQueryParameter("page")?.toIntOrNull() ?: 0
+        val routing = if (preview != null && requestedPage == 0 && relatedId == null &&
+            query == null && raw.isNullOrBlank() && mode != 5
+        ) launch { PupilData.prepareThumbnailRouting() } else null
         val page = when {
             relatedId != null -> PupilData.loadInfo(context(), relatedId).related.toIntArray().galleryPage(requestedPage, count)
             mode == 5 && query == null -> IntArray(0).galleryPage(requestedPage, count)
@@ -51,10 +55,20 @@ object HitomiBridge {
             resultCount = page.totalItems.toString()
             galleryInfoList = rows
         }
+        val pending = if (preview == null) emptyList() else page.ids.map { id ->
+            GalleryInfo().apply {
+                gid = id.toLong()
+                pendingLoad = true
+            }
+        }
+        var reportedFirstResults = false
         val rows = PupilData.loadPage<GalleryInfo>(context(), page.ids, preview?.let { sink ->
-            { first ->
-                Log.d("HitomiListLoad", "index=${indexed - started}ms firstRows=${SystemClock.elapsedRealtime() - started}ms")
-                sink.show(result(first))
+            { snapshot ->
+                if (!reportedFirstResults) {
+                    reportedFirstResults = true
+                    Log.d("HitomiListLoad", "index=${indexed - started}ms firstRows=${SystemClock.elapsedRealtime() - started}ms")
+                }
+                sink.show(result(snapshot.mapIndexed { index, row -> row ?: pending[index] }))
             }
         }) { id, info ->
             GalleryInfo().also { target ->
@@ -77,7 +91,7 @@ object HitomiBridge {
             }
         }
         Log.d("HitomiListLoad", "index=${indexed - started}ms fullPage=${SystemClock.elapsedRealtime() - started}ms rows=${rows.size}")
-        result(rows)
+        result(rows).also { routing?.cancel() }
     }
     private fun fill(target: GalleryInfo, id: Int, data: PupilGallery, cover: String?) {
         target.gid = id.toLong(); target.token = TOKEN

@@ -41,6 +41,7 @@ public final class SettingsScene extends ToolbarScene implements PreferenceFragm
     private View retiringFront;
     private CharSequence backFrontTitle;
     private CharSequence backUnderlayTitle;
+    private boolean backShowsParentTitle;
     private final Object[] blurEffects = new Object[17];
     private final androidx.activity.OnBackPressedCallback childBack = new androidx.activity.OnBackPressedCallback(false) {
         @Override public void handleOnBackStarted(@NonNull androidx.activity.BackEventCompat event) { beginChildPreview(); }
@@ -57,10 +58,8 @@ public final class SettingsScene extends ToolbarScene implements PreferenceFragm
             if (backFront == null) beginChildPreview();
             childCommitPending = true;
             gesturePop = true;
-            if (backFront != null && backProgress < .35f) {
-                // Finish the outgoing fade before changing visibility. The
-                // underlay is already being revealed by this same progress.
-                animateBackProgress(.35f, Math.max(24, Math.round(70f * (1f - backProgress / .35f))), this::commitChildPop);
+            if (backFront != null && backProgress < 1f) {
+                animateBackProgress(1f, Math.max(40, Math.round(150f * (1f - backProgress))), this::commitChildPop);
             } else commitChildPop();
         }
         else super.onBackPressed();
@@ -83,8 +82,8 @@ public final class SettingsScene extends ToolbarScene implements PreferenceFragm
             resetSurface(retiringFront);
             retiringFront = null;
             gesturePop = false;
-            float parentProgress = Math.max(0f, Math.min(1f, (backProgress - .35f) / .65f));
-            if (incoming != null) animateSurface(incoming, incoming.getTranslationX(), 1f - parentProgress, incoming.getAlpha(), Math.max(60, Math.round(160f * (1f - parentProgress))), null);
+            resetSurface(incoming);
+            resetSurface(toolbarSurface());
         } else if (changed && incoming != null) {
             animateSurface(incoming, (returning ? -24f : 32f) * getResources().getDisplayMetrics().density, 1f, .9f, returning ? 160 : 180, null);
         }
@@ -174,6 +173,7 @@ public final class SettingsScene extends ToolbarScene implements PreferenceFragm
         Fragment underlay = previous == null ? null : getChildFragmentManager().findFragmentByTag(previous);
         if (current == null || underlay == null || current.getView() == null || underlay.getView() == null) return;
         backFront = current.getView(); backUnderlay = underlay; backProgress = 0f;
+        backShowsParentTitle = false;
         backFrontTitle = pageTitle(current); backUnderlayTitle = pageTitle(underlay);
         resetSurface(backFront); resetSurface(underlay.getView());
         underlay.getView().setVisibility(View.VISIBLE);
@@ -183,27 +183,22 @@ public final class SettingsScene extends ToolbarScene implements PreferenceFragm
     private void progressChildPreview(float progress, int edge) {
         if (backFront == null) return;
         backProgress = Math.max(0f, Math.min(1f, progress));
-        // Shared-axis fade-through: the child fades out first, then its parent
-        // resolves from blur. Reverse the very same state when the finger returns.
-        float child = Math.min(1f, backProgress / .35f);
-        float parent = Math.max(0f, Math.min(1f, (backProgress - .35f) / .65f));
+        // The parent is already drawn under the child. Revealing it and
+        // clearing its blur share the same reversible gesture progress.
+        float child = Math.min(1f, backProgress / .78f);
         float distance = 32f * getResources().getDisplayMetrics().density;
         backFront.setTranslationX(distance * backProgress);
         backFront.setAlpha(1f - child);
         blur(backFront, child);
         if (backUnderlay != null && backUnderlay.getView() != null) {
             View underlay = backUnderlay.getView();
-            underlay.setTranslationX(-distance * (1f - parent));
-            underlay.setAlpha(parent);
-            blur(underlay, 1f - parent);
+            underlay.setTranslationX(-distance * (1f - backProgress));
+            blur(underlay, 1f - backProgress);
         }
-        View toolbar = toolbarSurface();
-        boolean showParent = backProgress >= .35f;
-        setTitle(showParent ? backUnderlayTitle : backFrontTitle);
-        if (toolbar != null) {
-            toolbar.setTranslationX(showParent ? -distance * (1f - parent) : distance * backProgress);
-            toolbar.setAlpha(showParent ? parent : 1f - child);
-            blur(toolbar, showParent ? 1f - parent : child);
+        boolean showParent = backProgress >= .5f;
+        if (showParent != backShowsParentTitle) {
+            backShowsParentTitle = showParent;
+            setTitle(showParent ? backUnderlayTitle : backFrontTitle);
         }
     }
 
