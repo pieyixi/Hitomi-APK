@@ -38,4 +38,5 @@
     <external-cache-path
         name="external_cache_path"
         path="EhViewer/temp/cache" />
+    <cache-path name="updates" path="updates/" />
 </path>

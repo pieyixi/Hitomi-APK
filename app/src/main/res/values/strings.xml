@@ -1087,4 +1087,6 @@
     <string name="tag_search_entrance">Tag Selector</string>
     <string name="hitomi_info_artist">作者</string>
     <string name="hitomi_info_local_favorite">本地收藏</string>
+    <string name="release_check_downloading">Downloading update…</string>
+    <string name="release_update_failed">Unable to update. Tap the version row to retry.</string>
 </resources>

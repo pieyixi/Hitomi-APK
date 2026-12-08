@@ -1,9 +1,12 @@
 package com.hippo.ehviewer.updater
 
 import java.io.IOException
+import java.io.File
+import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.ensureActive
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONException
@@ -11,11 +14,13 @@ import org.json.JSONObject
 
 object GitHubReleases {
     private const val REPOSITORY = "pieyixi/Hitomi-APK"
-    const val PAGE = "https://github.com/$REPOSITORY/releases"
+    data class Release(val name: String, val url: String, val size: Long, val digest: String)
     private val versionPattern = Regex("v?([0-9]+)\\.([0-9]+)\\.([0-9]+)")
     private val client = OkHttpClient.Builder().callTimeout(12, TimeUnit.SECONDS).build()
 
-    suspend fun check(installedVersion: String): String? = withContext(Dispatchers.IO) {
+    private val downloader = client.newBuilder().callTimeout(5, TimeUnit.MINUTES).build()
+
+    suspend fun check(installedVersion: String): Release? = withContext(Dispatchers.IO) {
         val request = Request.Builder()
             .url("https://api.github.com/repos/$REPOSITORY/releases/latest")
             .header("Accept", "application/vnd.github+json")
@@ -23,12 +28,58 @@ object GitHubReleases {
             .build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("Release check returned HTTP ${response.code}")
-            val tag = try {
-                JSONObject(response.body.string()).getString("tag_name")
+            try {
+                val release = JSONObject(response.body.string())
+                val tag = release.getString("tag_name")
+                if (!isNewer(tag, installedVersion)) return@withContext null
+                val name = "Hitomi-${tag.removePrefix("v")}.apk"
+                val url = "https://github.com/$REPOSITORY/releases/download/$tag/$name"
+                val assets = release.getJSONArray("assets")
+                for (index in 0 until assets.length()) {
+                    val asset = assets.getJSONObject(index)
+                    if (asset.optString("name") != name || asset.optString("browser_download_url") != url) continue
+                    val size = asset.optLong("size")
+                    val digest = asset.optString("digest")
+                    if (size in 1..150_000_000 && digest.matches(Regex("sha256:[a-f0-9]{64}"))) {
+                        return@withContext Release(name, url, size, digest.substringAfter(':'))
+                    }
+                }
+                throw IOException("No verifiable APK in the latest release")
             } catch (error: JSONException) {
                 throw IOException("Invalid release response", error)
             }
-            tag.takeIf { isNewer(it, installedVersion) }
+        }
+    }
+
+    suspend fun download(release: Release, cache: File): File = withContext(Dispatchers.IO) {
+        val file = File.createTempFile("hitomi-update-", ".apk", cache)
+        try {
+            val digest = MessageDigest.getInstance("SHA-256")
+            downloader.newCall(Request.Builder().url(release.url).build()).execute().use { response ->
+                if (!response.isSuccessful) throw IOException("Download returned HTTP ${response.code}")
+                var size = 0L
+                file.outputStream().use { output ->
+                    response.body.byteStream().use { input ->
+                        val buffer = ByteArray(32 * 1024)
+                        while (true) {
+                            ensureActive()
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            size += count
+                            if (size > release.size) throw IOException("APK exceeds expected size")
+                            digest.update(buffer, 0, count)
+                            output.write(buffer, 0, count)
+                        }
+                    }
+                }
+                if (size != release.size || digest.digest().joinToString("") { "%02x".format(it) } != release.digest) {
+                    throw IOException("APK verification failed")
+                }
+            }
+            file
+        } catch (error: Exception) {
+            file.delete()
+            throw error
         }
     }
 

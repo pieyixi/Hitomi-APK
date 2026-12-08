@@ -18,16 +18,16 @@ package com.hippo.ehviewer.ui.fragment
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
+import com.hippo.content.FileProvider
 import com.hippo.ehviewer.BuildConfig
 import com.hippo.ehviewer.R
 import com.hippo.ehviewer.ui.LicenseActivity
 import com.hippo.ehviewer.updater.GitHubReleases
+import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.launch
 
@@ -49,40 +49,37 @@ class AboutFragment : BasePreferenceFragmentCompat() {
 
     private fun checkForUpdates(preference: Preference) {
         preference.isEnabled = false
+        val originalSummary = preference.summary
+        val context = requireContext()
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val newerTag = GitHubReleases.check(BuildConfig.VERSION_NAME)
+                val release = GitHubReleases.check(BuildConfig.VERSION_NAME)
+                if (release == null) {
+                    Toast.makeText(context, R.string.release_check_up_to_date, Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+                preference.setSummary(R.string.release_check_downloading)
+                val directory = File(context.cacheDir, "updates")
+                if (!directory.isDirectory && !directory.mkdirs()) throw IOException("Cannot create update cache")
+                val apk = GitHubReleases.download(release, directory)
                 if (!isResumed) return@launch
-                if (newerTag == null) {
-                    Toast.makeText(requireContext(), R.string.release_check_up_to_date, Toast.LENGTH_SHORT).show()
-                } else {
-                    AlertDialog.Builder(requireContext())
-                        .setMessage(getString(R.string.release_check_available, newerTag.removePrefix("v")))
-                        .setPositiveButton(R.string.release_check_open) { _, _ ->
-                            openReleasePage("${GitHubReleases.PAGE}/tag/$newerTag")
-                        }
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show()
+                val info = context.packageManager.getPackageArchiveInfo(apk.path, 0)
+                if (info == null || info.packageName != context.packageName || info.versionCode <= BuildConfig.VERSION_CODE) {
+                    apk.delete()
+                    throw IOException("APK is not an update for this app")
                 }
+                val uri = FileProvider.getUriForFile(context, BuildConfig.FILE_PROVIDER_AUTHORITY, apk)
+                startActivity(Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
             } catch (_: IOException) {
-                if (isResumed) {
-                    AlertDialog.Builder(requireContext())
-                        .setMessage(R.string.release_check_unavailable)
-                        .setPositiveButton(R.string.release_check_open) { _, _ -> openReleasePage(GitHubReleases.PAGE) }
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show()
-                }
+                Toast.makeText(context, R.string.release_update_failed, Toast.LENGTH_LONG).show()
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(context, R.string.release_update_failed, Toast.LENGTH_LONG).show()
             } finally {
+                preference.summary = originalSummary
                 preference.isEnabled = true
             }
-        }
-    }
-
-    private fun openReleasePage(url: String) {
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        } catch (_: ActivityNotFoundException) {
-            Toast.makeText(requireContext(), R.string.release_check_no_browser, Toast.LENGTH_SHORT).show()
         }
     }
 }
