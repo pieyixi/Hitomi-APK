@@ -1,0 +1,342 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="warning">注意</string>
+    <string name="error">エラー</string>
+    <string name="ignore">無視</string>
+    <string name="unlimited">制限なし</string>
+
+    <string name="copied_to_clipboard">クリップボードにコピーしました</string>
+
+    <string name="channel_download">ダウンロード</string>
+    <string name="channel_download_description">ダウンロードの進行を通知</string>
+    <string name="channel_downloader">ダウンローダ</string>
+    <string name="channel_downloader_description">ダウンローダの状態を表示</string>
+    <string name="channel_update">アップデート</string>
+    <string name="channel_update_description">アップデートの進行状況を表示</string>
+    <string name="channel_watchlist">ウォッチリスト</string>
+    <string name="channel_watchlist_description">ウォッチ中の検索に新着があるとお知らせ</string>
+
+    <string name="unable_to_connect">hitomi.laに接続できません</string>
+    <string name="lock_corrupted">ロックファイルが破損されています。Pupilを再インストールしてください。</string>
+    <string name="main_no_result">結果なし</string>
+    <string name="unaccessible_download_folder">アンドロイド11以上では、現在のダウンロードフォルダに外部アプリからアクセスできません。ダウンロードフォルダを変更しますか？</string>
+    <string name="notification_denied">通知を無効にすると、バックグラウンドでのダウンロードとアプリのアップデート機能が使用不可になります。</string>
+
+    <string name="main_drawer_home">トップ</string>
+    <string name="main_drawer_history">履歴</string>
+    <string name="main_drawer_downloads">ダウンロード</string>
+    <string name="main_drawer_favorite">ブックマーク</string>
+    <string name="main_drawer_group_contact_title">お問い合わせ先</string>
+    <string name="main_drawer_group_contact_help">ヘルプ</string>
+    <string name="main_drawer_group_contact_homepage">ホームページ</string>
+    <string name="main_drawer_group_contact_github">Github</string>
+    <string name="main_drawer_group_contact_email">メールを送る</string>
+    <string name="main_drawer_grouop_contact_discord">ディスコード</string>
+
+    <string name="main_menu_detailed">詳細モード</string>
+    <string name="main_menu_thin">簡単モード</string>
+    <string name="main_menu_grid">グリッドモード</string>
+
+    <string name="main_menu_sort">並び替え</string>
+    <string name="main_menu_sort_date_added">新しい順</string>
+    <string name="main_menu_sort_date_published">新しい順（発売日）</string>
+    <string name="main_menu_sort_popular_today">人気順（日間）</string>
+    <string name="main_menu_sort_popular_week">人気順（週間）</string>
+    <string name="main_menu_sort_popular_month">人気順（月間）</string>
+    <string name="main_menu_sort_popular_year">人気順（年間）</string>
+    <string name="main_menu_sort_random">ランダム</string>
+
+    <string name="main_menu_more">その他の操作</string>
+    <string name="main_jump_title">ページ移動</string>
+    <string name="main_jump_message">現ページ番号: %1$d\nページ数: %2$d</string>
+    <string name="main_open_gallery_by_id">IDで作品を開く</string>
+    <string name="reader_failed_to_find_gallery">エラーが発生しました</string>
+    <string name="download_failed_out_of_space">端末の空き容量が足りません</string>
+    <string name="download_failed_storage">ダウンロードフォルダに保存できませんでした</string>
+    <string name="download_failed_network">hitomi.la に接続できませんでした</string>
+    <string name="main_fab_random">ランダムに作品を開く</string>
+    <string name="main_fab_cancel">すべてのダウンロードをキャンセル</string>
+
+    <string name="main_move_to_page">%1$dページへ移動</string>
+
+    <string name="main_download">ダウンロード</string>
+    <string name="main_delete">削除</string>
+
+    <string name="update_title">最新版あり</string>
+    <string name="update_download_completed">ダウンロードが完了しました</string>
+    <string name="update_download_completed_description">ここをクリックして更新</string>
+    <string name="update_notification_description">最新版をダウンロード中&#8230;</string>
+    <string name="update_release_note"># 更新履歴(v%1$s)\n%2$s</string>
+
+    <string name="search_hint">作品を検索</string>
+    <string name="search_all">すべての作品を対象に検索</string>
+    <string name="search_show_histories">履歴を見る</string>
+    <string name="search_show_tags">お気に入りのタグを見る</string>
+    <string name="search_favorite_artists">お気に入りの作家</string>
+    <string name="search_read_later">あとで読む</string>
+
+    <string name="gallery_details">作品情報</string>
+    <string name="gallery_thumbnails">サムネイル</string>
+    <string name="gallery_related">おすすめ</string>
+    <string name="gallery_artists">作者</string>
+    <string name="gallery_groups">グループ</string>
+    <string name="gallery_language">言語</string>
+    <string name="gallery_series">シリーズ</string>
+    <string name="gallery_characters">キャラクター</string>
+    <string name="gallery_tags">タグ</string>
+
+    <string name="galleryblock_series">シリーズ: %1$s</string>
+    <string name="galleryblock_type">タイプ: %1$s</string>
+    <string name="galleryblock_language">言語: %1$s</string>
+    <string name="galleryblock_menu">その他の操作</string>
+    <string name="galleryblock_menu_artist">%1$s の作品をもっと見る</string>
+    <string name="galleryblock_menu_group">%1$s の作品をもっと見る</string>
+
+    <!-- READER -->
+    <string name="reader_loading">読込中</string>
+    <string name="reader_fab_retry">再試行</string>
+    <string name="reader_fab_auto">まばたき検知スクロール</string>
+    <string name="reader_fab_auto_cancel">まばたき検知を中止</string>
+    <string name="reader_fab_timer">タイマーでページめくり</string>
+    <string name="reader_fab_timer_cancel">タイマーでのページめくりを中止</string>
+    <string name="reader_timer_interval">1ページあたりの秒数</string>
+    <string name="reader_image_saved">画像を保存しました</string>
+    <string name="reader_image_save_failed">画像を保存できませんでした</string>
+    <string name="reader_image_share_failed">画像を共有できませんでした</string>
+    <string name="reader_options">リーダー設定</string>
+    <string name="reader_page_grid">ページへ移動</string>
+    <string name="reader_action_favorite">お気に入り</string>
+    <string name="reader_save_page">%1$dページを保存</string>
+    <string name="reader_share_page">%1$dページを共有</string>
+    <string name="reader_action_share_gallery">ギャラリーを共有</string>
+    <string name="reader_preset_default">標準</string>
+    <string name="reader_preset_right_to_left">右から左</string>
+    <string name="reader_preset_webtoon">ウェブトゥーン</string>
+    <string name="reader_option_advanced">詳細設定</string>
+    <string name="reader_option_layout">レイアウト</string>
+    <string name="reader_option_layout_single">1ページ</string>
+    <string name="reader_option_layout_double">2ページ</string>
+    <string name="reader_option_layout_auto">自動</string>
+    <string name="reader_option_orientation">方向</string>
+    <string name="reader_option_horizontal">横</string>
+    <string name="reader_option_vertical">縦</string>
+    <string name="reader_option_reverse">逆方向</string>
+    <string name="reader_option_snap">ページ単位でスナップ</string>
+    <string name="reader_option_instant_flip">ページを即座にめくる</string>
+    <string name="reader_option_padding">ページを画面に合わせる</string>
+    <string name="reader_fab_download">バックグラウンドでダウンロード</string>
+    <string name="reader_fab_download_cancel">バックグラウンドダウンロード中止</string>
+    <string name="reader_notification_text">ダウンロード中…</string>
+    <string name="reader_notification_complete">ダウンロード完了</string>
+    <string name="volume_page_turn_notice">音量キーでページをめくれます。設定でオフにできます。</string>
+
+    <string name="camera_denied">カメラ権限が拒否されているため、まばたき検知使用できません</string>
+    <string name="no_camera">この機器には前面カメラが装着されていません</string>
+
+    <string name="downloader_running">ダウンローダー起動中</string>
+
+    <string name="settings_title">設定</string>
+    <string name="settings_back">戻る</string>
+
+    <string name="settings_app_version_title">バージョン(クリックで更新確認)</string>
+    <string name="settings_app_version_description">v%s</string>
+    <string name="settings_beta">ベータ版チャンネルでアップデート</string>
+
+    <string name="settings_search_title">検索設定</string>
+    <string name="settings_galleries_per_page">一度に読み込む作品数</string>
+    <string name="settings_simplified_search_title">シンプル検索</string>
+    <string name="settings_simplified_search_summary">以前の検索バーのように、検索語句全体を一行のテキストで入力します</string>
+    <string name="settings_default_query">検索語句の初期値</string>
+
+    <string name="settings_reader_title">ビューア設定</string>
+    <string name="settings_tap_sides_title">左右タップでめくる</string>
+    <string name="settings_tap_sides_summary">読み始める側をタップすると戻ります。オフならどこを押しても進みます</string>
+    <string name="settings_multipage_portrait_title">縦画面でも使う</string>
+    <string name="settings_multipage_portrait_summary">開いた折りたたみ端末のような、2ページ入る広さの画面でのみ有効</string>
+    <string name="settings_multipage_fit">ページの拡大方法</string>
+    <string name="settings_multipage_fit_screen">画面に合わせる</string>
+    <string name="settings_multipage_fit_fill">画面いっぱい</string>
+    <string name="settings_multipage_order">ページの並び順</string>
+    <string name="settings_multipage_order_auto">めくる方向に合わせる</string>
+    <string name="settings_multipage_order_ltr">左から</string>
+    <string name="settings_multipage_order_rtl">右から</string>
+    <string name="reader_option_cover">表紙は単ページ</string>
+    <string name="settings_volume_page_turn_title">音量キーでページをめくる</string>
+    <string name="settings_volume_page_turn_summary">音量アップで前のページ、音量ダウンで次のページ</string>
+
+    <string name="settings_storage">保存領域</string>
+
+    <string name="settings_manage_storage">保存領域の管理</string>
+    <string name="settings_storage_usage">%s使用中</string>
+    <string name="settings_clear_cache">キャッシュを削除</string>
+    <string name="settings_clear_cache_alert_message">キャッシュを削除すると画像の読込に時間がかかります。実行しますか？</string>
+    <string name="settings_recover_downloads">ダウンロードデータベースを再構築</string>
+    <string name="settings_restore_download_order">ダウンロード順を復元</string>
+    <string name="settings_restore_download_order_summary">各ダウンロードフォルダの最終更新日時の順に並べ替えます</string>
+    <string name="settings_clear_history">履歴を削除</string>
+    <string name="settings_clear_history_alert_message">履歴を削除しますか？</string>
+    <string name="settings_clear_history_summary">履歴数: %1$d</string>
+
+    <string name="settings_download_folder_name">フォルダ名パターン</string>
+    <string name="settings_invalid_download_folder_name">フォルダ名に使用できない文字が含まれています</string>
+    <string name="settings_download_folder_name_message">変数 %s は対応する値に置換されます\n\n%s</string>
+    <string name="settings_download_folder">ダウンロード場所</string>
+    <string name="settings_download_archive">ダウンロードをZIPで保存</string>
+    <string name="settings_download_archive_summary">新しくダウンロードするギャラリーを画像フォルダではなく1つの.zipファイルとして保存します。すでにダウンロード済みのギャラリーは保存された形式のままです。</string>
+    <string name="settings_download_folder_removable">取り外し可能メディア</string>
+    <string name="settings_download_folder_internal">内部の保存領域</string>
+    <string name="settings_download_folder_available">%s 使用可能</string>
+    <string name="settings_download_folder_custom">手動で設定</string>
+    <string name="settings_download_folder_not_writable">このフォルダにアクセスできません。他のフォルダを選択してください。</string>
+    <string name="settings_cache_limit">キャッシュサイズ制限</string>
+    <string name="settings_nomedia_title">画像を隠す</string>
+    <string name="settings_low_quality">低解像度の画像</string>
+    <string name="settings_low_quality_summary">読込速度とデータ使用料を改善するため低解像度の画像を読み込む</string>
+
+    <string name="settings_app_lock">アプリをロック</string>
+    <string name="settings_app_lock_type">アップをロックする方法</string>
+
+    <string name="settings_networking">ネットワーク</string>
+    <string name="settings_mirror_summary">ミラーサーバから画像を読み込む</string>
+    <string name="settings_proxy_title">プロクシ</string>
+    <string name="settings_max_concurrent_download">並列ダウンロード</string>
+
+    <string name="settings_miscellaneous_title">その他</string>
+    <string name="settings_tag_translation">タグの言語</string>
+    <string name="settings_tag_translation_message">Githubにて翻訳に参加できます</string>
+    <string name="settings_security_mode_title">セキュリティーモード</string>
+    <string name="settings_security_mode_summary">アプリ履歴でアプリの画面を表示しない</string>
+    <string name="settings_dark_mode_title">ダークモード</string>
+    <string name="settings_dark_mode_system">システム設定に従う</string>
+    <string name="settings_dark_mode_on">オン</string>
+    <string name="settings_dark_mode_off">オフ</string>
+    <string name="settings_import_old_galleries">旧ギャラリーインポート</string>
+    <string name="settings_user_id">ユーザーID</string>
+    <string name="settings_oss">オープンソースライセンス</string>
+
+    <string name="settings_manage_favorites">ブックマーク管理</string>
+    <string name="settings_backup_title">ブックマークをバックアップ</string>
+    <string name="settings_backup_failed">エラーが発生しました</string>
+    <string name="settings_backup_share">バックアップ共有</string>
+    <string name="settings_backup_file_created">バックアップファイルを作成しました</string>
+    <string name="settings_restore_title">ブックマーク復元</string>
+    <string name="settings_restore_failed">復元に失敗しました</string>
+    <string name="settings_restore_success">%1$d項目を復元しました</string>
+
+    <string name="settings_lock_confirm">ロック確認のためもう一回入力してください。</string>
+    <string name="settings_lock_enabled">有効</string>
+    <string name="settings_lock_none">なし</string>
+    <string name="settings_lock_pattern">パターン</string>
+    <string name="settings_lock_password">パスワード</string>
+    <string name="settings_lock_timeout">自動ロックまでの時間</string>
+    <string name="settings_lock_timeout_immediately">即時</string>
+    <string name="settings_lock_timeout_1">1分</string>
+    <string name="settings_lock_timeout_5">5分</string>
+    <string name="settings_lock_timeout_15">15分</string>
+    <string name="settings_lock_timeout_30">30分</string>
+    <string name="settings_lock_biometrics">生体認証</string>
+    <string name="settings_lock_fingerprint">指紋</string>
+    <string name="settings_lock_fingerprint_without_lock">予備のロックが設定されていないと指紋ロックは使用できません</string>
+    <string name="settings_lock_fingerprint_prompt">Hitomi 指紋ロック™</string>
+    <string name="settings_lock_remove_message">ロックを無効にしますか？</string>
+    <string name="settings_lock_wrong_confirm">ロックが一致しません。やり直してください。</string>
+
+    <string name="default_query_moved_summary">検索画面に移動しました</string>
+    <string name="default_query_moved_message">検索バーをタップして開き、カード下部のバーから言語を選ぶかフィルターを開いてください。</string>
+    <string name="default_query_moved_screenshot_description">検索カード下部の言語とフィルターのボタン</string>
+    <string name="default_query_dialog_filter_BL">BLフィルター</string>
+    <string name="default_query_dialog_filter_guro">グロフィルター</string>
+    <string name="default_query_dialog_filter_loli">登場人物を全て18歳以上にする</string>
+    <string name="default_query_dialog_language_selector_none">非選択</string>
+    <string name="settings_mirror_title">ミラーサーバー</string>
+
+    <string name="proxy_dialog_addr_hint">サーバーアドレス</string>
+    <string name="proxy_dialog_port_hint">ポート番号</string>
+    <string name="proxy_dialog_username_hint">ID</string>
+    <string name="proxy_dialog_password_hint">パスワード</string>
+    <string name="proxy_dialog_error">エラー</string>
+
+    <string name="import_old_galleries_folder_not_readable">フォルダを読めません</string>
+    <string name="import_old_galleries_notification">旧ギャラリーインポート中…</string>
+    <string name="import_old_galleries_notification_done">インポート完了</string>
+    <string name="settings_lock_fingerprint_prompt_subtitle">こうかはばつぐんだ!</string>
+
+    <string name="search_bar_edit_tag">タグを編集</string>
+    <string name="search_remove_query_item_description">検索語句の項目を削除</string>
+    <string name="search_clear_query">すべてのタグを消去</string>
+    <string name="search_banned_tags_title">ブロックタグ</string>
+    <string name="search_banned_tags_remove">タグのブロックを解除</string>
+    <string name="search_error_title">エラーが発生しました</string>
+    <string name="search_error_detail">詳細</string>
+    <string name="search_bar_close_tag_editor">タグエディタを閉じる</string>
+    <string name="search_language_more">%1$s 他%2$d件</string>
+    <string name="search_filters_title">検索フィルター</string>
+    <string name="search_filters_back">検索語句に戻る</string>
+    <string name="search_filters_action_count">検索フィルター、%d件が有効</string>
+    <string name="search_history_title">最近の検索</string>
+    <string name="search_history_back">検索語句に戻る</string>
+    <string name="search_history_empty">検索した語句がここに表示されます。</string>
+    <string name="search_history_remove">最近の検索から削除</string>
+    <string name="search_history_clear">最近の検索をすべて削除</string>
+    <string name="search_watchlist_title">ウォッチリスト</string>
+    <string name="search_watchlist_back">検索語句に戻る</string>
+    <string name="search_watchlist_empty">ウォッチした検索がここに表示されます。バックグラウンドで確認し、新着をお知らせします。</string>
+    <string name="search_watchlist_remove">ウォッチをやめる</string>
+    <string name="search_watchlist_check_now">今すぐ確認</string>
+    <plurals name="search_watchlist_new">
+        <item quantity="other">新着%d件</item>
+    </plurals>
+    <string name="search_watchlist_unchecked">未確認</string>
+    <string name="search_watchlist_checked">%1$sに確認</string>
+    <string name="search_watch_query">この検索をウォッチ</string>
+    <string name="search_unwatch_query">この検索のウォッチをやめる</string>
+    <plurals name="watchlist_notification_title">
+        <item quantity="other">新着作品%d件</item>
+    </plurals>
+    <string name="watchlist_notification_more">他%d件</string>
+    <string name="tag_add_favorite">お気に入りのタグに追加</string>
+    <string name="tag_remove_favorite">お気に入りのタグから削除</string>
+    <string name="tag_ban">%1$s をブロック</string>
+    <string name="tag_unban">%1$s のブロックを解除</string>
+    <string name="gallery_open">ビューアで開く</string>
+    <string name="gallery_download">ダウンロード</string>
+    <string name="gallery_read_later">あとで読む</string>
+    <string name="gallery_unmark_read_later">あとで読むから削除</string>
+    <string name="gallery_cancel_download">ダウンロードを中止</string>
+    <string name="gallery_remove_download">ダウンロードを削除</string>
+    <string name="gallery_saved">保存済み</string>
+    <string name="gallery_download_missing">ファイルがありません</string>
+    <string name="gallery_download_again">再ダウンロード</string>
+    <string name="gallery_remove_download_title">ダウンロードを削除しますか？</string>
+    <string name="gallery_remove_download_message">%1$s をこの端末から削除します。履歴には残るので、いつでもダウンロードし直せます。</string>
+    <string name="gallery_remove_download_confirm">削除</string>
+    <string name="gallery_remove_history">履歴から削除</string>
+    <string name="gallery_remove_both">両方削除</string>
+    <string name="gallery_remove_both_title">ダウンロードと履歴を削除しますか？</string>
+    <string name="gallery_remove_both_message">%1$s をこの端末から削除し、履歴からも削除します。</string>
+    <string name="gallery_copy_id">ギャラリーIDをコピー</string>
+    <string name="gallery_copy_link">リンクをコピー</string>
+    <string name="close">閉じる</string>
+    <string name="doujinshi">同人誌</string>
+    <string name="manga">漫画</string>
+    <string name="artist_cg">アーティストCG</string>
+    <string name="game_cg">ゲームCG</string>
+    <string name="image_set">イメージまとめ</string>
+    <string name="search_no_result_empty_term">この条件に当てはまるギャラリーは一つもありません。</string>
+    <string name="search_no_result_excluding_term">この条件が、残りの検索結果をすべて除外しています。</string>
+    <string name="search_no_result_remove_term">この条件を外す</string>
+    <string name="search_no_result_no_overlap">各条件には結果がありますが、すべてを同時に満たすギャラリーがありません。</string>
+    <string name="search_no_result_language">検索結果の中に、選んだ言語のギャラリーがありません。</string>
+    <string name="search_no_result_edit_languages">言語を変更</string>
+    <string name="search_no_result_required_tag">検索フィルターがこのタグを必須にしていますが、検索結果にこのタグを持つギャラリーがありません。</string>
+    <string name="search_no_result_banned_tag">検索フィルターがこのタグを除外していますが、検索結果はすべてこのタグを持っています。</string>
+    <string name="search_no_result_filtered">検索フィルターが、この検索の結果をすべて隠しています。</string>
+    <string name="search_no_result_edit_filters">検索フィルターを編集</string>
+    <string name="main_page_load_failed">このページのギャラリーを一つも読み込めませんでした。</string>
+    <string name="history_empty">開いたギャラリーがここに表示されます。</string>
+    <string name="history_no_match">開いたギャラリーの中に、この検索と一致するものがありません。</string>
+    <string name="favorites_empty">お気に入りにしたギャラリーがここに表示されます。</string>
+    <string name="favorites_no_match">お気に入りの中に、この検索と一致するものがありません。</string>
+    <string name="downloads_empty">ダウンロードしたギャラリーがここに表示されます。</string>
+    <string name="downloads_no_match">ダウンロードの中に、この検索と一致するものがありません。</string>
+</resources>

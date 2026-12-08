@@ -1,0 +1,72 @@
+plugins {
+    id 'com.android.library'
+    id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.serialization'
+    id 'org.jetbrains.kotlin.plugin.compose'
+    id 'org.jetbrains.kotlin.plugin.parcelize'
+}
+android {
+    buildToolsVersion '37.0.0'
+    namespace 'xyz.quaver.pupil'
+    compileSdk 37
+    defaultConfig {
+        minSdk 23
+        buildConfigField 'String', 'VERSION_NAME', '"1.0.0"'
+    }
+    buildFeatures { buildConfig true; compose true; viewBinding true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_21; targetCompatibility JavaVersion.VERSION_21 }
+    kotlinOptions { jvmTarget = '21' }
+    testOptions { unitTests.returnDefaultValues = true }
+}
+dependencies {
+    implementation(libs.kotlin.stdlib.jdk8)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.datetime)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.runtime)
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.animation.graphics)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.collection)
+    implementation(libs.androidx.datastore)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.process)
+    implementation(libs.core.ktx)
+    implementation(libs.appcompat)
+    implementation(libs.activity.ktx)
+    implementation(libs.fragment.ktx)
+    implementation(libs.recyclerview)
+    implementation(libs.constraintlayout)
+    implementation(libs.gridlayout)
+    implementation(libs.biometric)
+    implementation(libs.work.runtime.ktx)
+    implementation(libs.library)
+    implementation(libs.material)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.analytics.ktx)
+    implementation(libs.firebase.crashlytics.ktx)
+    implementation(libs.firebase.perf.ktx)
+    implementation(libs.play.services.oss.licenses)
+    implementation(libs.play.services.mlkit.face.detection)
+    implementation(libs.okhttp)
+    implementation(libs.ktor.client.core)
+    implementation(libs.ktor.client.okhttp)
+    api(libs.coil.compose)
+    implementation(libs.coil.network.ktor3)
+    implementation(libs.coil.gif)
+    implementation(libs.telephoto.zoomable.image.coil3)
+    implementation(libs.pinlockview)
+    implementation(libs.patternlockview)
+    implementation(libs.core)
+    implementation(libs.ripplebackground.library)
+    implementation(libs.jsoup)
+    implementation(libs.documentfilex)
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0'
+}

@@ -1,0 +1,376 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="warning">Peringatan</string>
+    <string name="error">Kesalahan</string>
+
+    <string name="ignore">Abaikan</string>
+
+    <string name="unlimited">Tidak Terbatas</string>
+
+    <string name="copied_to_clipboard">Disalin ke papan klip</string>
+
+    <string name="channel_download">Unduh</string>
+    <string name="channel_download_description">Tampilkan status unduhan</string>
+
+    <string name="channel_downloader">Pengunduh</string>
+    <string name="channel_downloader_description">Tampilkan status pengunduh</string>
+
+    <string name="channel_update">Perbarui</string>
+    <string name="channel_update_description">Tampilkan kemajuan pembaruan</string>
+    <string name="channel_watchlist">Daftar pantauan</string>
+    <string name="channel_watchlist_description">Memberi tahu saat pencarian yang dipantau menemukan sesuatu yang baru</string>
+
+
+    <string name="unable_to_connect">Gagal tersambung ke hitomi.la</string>
+
+    <string name="lock_corrupted">Berkas kunci rusak! Dimohon untuk menginstal ulang Hitomi</string>
+
+    <string name="main_no_result">Hasil kosong</string>
+
+    <string name="unaccessible_download_folder">Dari Android 11 dan yang lebih baru, folder Unduhan yang sekarang tidak akan bisa diakses dari aplikasi luar. Pindahkan folder Unduhan?</string>
+
+    <string name="notification_denied">Izin memunculkan notifikasi dibutuhkan untuk melakukan unduhan latar belakang. Jika anda menolak notifikasi dari aplikasi ini, pembaruan dari dalam aplikasi dan unduhan latar belakang akan dinonaktifkan.</string>
+
+    <string name="main_drawer_home">Beranda</string>
+    <string name="main_drawer_history">Riwayat</string>
+    <string name="main_drawer_downloads">Diunduh</string>
+    <string name="main_drawer_favorite">Favorit</string>
+    <string name="main_drawer_group_contact_title">Kontak</string>
+    <string name="main_drawer_group_contact_help">Bantuan</string>
+    <string name="main_drawer_group_contact_homepage">Kunjungi situs apl.</string>
+    <string name="main_drawer_group_contact_github">Kunjungi github</string>
+    <string name="main_drawer_group_contact_email">Email saya!</string>
+    <string name="main_drawer_grouop_contact_discord">Discord</string>
+
+    <string name="main_menu_detailed">Mode Detail</string>
+    <string name="main_menu_thin">Mode Tipis</string>
+    <string name="main_menu_grid">Mode Kisi</string>
+
+    <string name="main_menu_sort">Urutan</string>
+    <string name="main_menu_sort_date_added">Tanggal Ditambahkan</string>
+    <string name="main_menu_sort_date_published">Tanggal Publikasi</string>
+    <string name="main_menu_sort_popular_today">Populer: Hari Ini</string>
+    <string name="main_menu_sort_popular_week">Populer: Minggu Ini</string>
+    <string name="main_menu_sort_popular_month">Populer: Bulan Ini</string>
+    <string name="main_menu_sort_popular_year">Populer: Tahun ini</string>
+    <string name="main_menu_sort_random">Acak</string>
+
+    <string name="main_menu_more">Tindakan lain</string>
+    <string name="main_jump_title">Lompat ke Halaman</string>
+    <string name="main_jump_message">Sekarang halaman: %1$d\nHalaman paling belakang: %2$d</string>
+    <string name="main_open_gallery_by_id">Buka Galeri dari ID</string>
+    <string name="reader_failed_to_find_gallery">Gagal membuka galeri</string>
+    <string name="download_failed_out_of_space">Ruang penyimpanan perangkat tidak cukup</string>
+    <string name="download_failed_storage">Tidak bisa menyimpan ke folder unduhan</string>
+    <string name="download_failed_network">Tidak bisa menghubungi hitomi.la</string>
+    <string name="main_fab_random">Buka galeri acak</string>
+    <string name="main_fab_cancel">Batalkan semua unduhan</string>
+
+    <string name="main_move_to_page">Pergi ke halaman %1$d</string>
+
+    <string name="main_download">UNDUH</string>
+    <string name="main_delete">HAPUS</string>
+
+    <string name="update_title">Pembaruan tersedia</string>
+    <string name="update_download_completed">Unduhan Pembaruan Selesai</string>
+    <string name="update_download_completed_description">Tap disini untuh memperbarui</string>
+    <string name="update_notification_description">Mengunduh pembaruan&#8230;</string>
+    <string name="update_release_note"># Catatan rilis (v%1$s)\n%2$s</string>
+
+    <string name="search_hint">Pencarian galeri</string>
+    <string name="search_all">Mencari seluruh galeri</string>
+    <string name="search_show_histories">Tampilkan riwayat</string>
+    <string name="search_show_tags">Tampilkan tag favorit</string>
+    <string name="search_favorite_artists">Artis Favorit</string>
+    <string name="search_read_later">Baca Nanti</string>
+
+    <string name="gallery_details">Rincian</string>
+    <string name="gallery_thumbnails">Thumbnail</string>
+    <string name="gallery_related">Galeri Terkait</string>
+    <string name="gallery_artists">Seniman</string>
+    <string name="gallery_groups">Grup</string>
+    <string name="gallery_language">Bahasa</string>
+    <string name="gallery_series">Seri</string>
+    <string name="gallery_characters">Karakter</string>
+    <string name="gallery_tags">Tag</string>
+
+    <string name="galleryblock_series">Seri: %1$s</string>
+    <string name="galleryblock_type">Jenis: %1$s</string>
+    <string name="galleryblock_language">Bahasa: %1$s</string>
+    <string name="galleryblock_menu">Tindakan lain</string>
+    <string name="galleryblock_menu_artist">Karya lain oleh %1$s</string>
+    <string name="galleryblock_menu_group">Karya lain dari %1$s</string>
+
+    <!-- READER -->
+
+    <string name="reader_loading">Memuat</string>
+    <string name="reader_fab_retry">Coba lagi</string>
+    <string name="reader_fab_auto">Gulir dengan kedipan mata</string>
+    <string name="reader_fab_auto_cancel">Berhenti gulir dengan kedipan mata</string>
+    <string name="reader_fab_timer">Balik halaman dengan pengatur waktu</string>
+    <string name="reader_fab_timer_cancel">Berhenti balik halaman dengan pengatur waktu</string>
+    <string name="reader_timer_interval">Detik per halaman</string>
+    <string name="reader_image_saved">Gambar tersimpan</string>
+    <string name="reader_image_save_failed">Tidak dapat menyimpan gambar</string>
+    <string name="reader_image_share_failed">Tidak dapat membagikan gambar</string>
+    <string name="reader_options">Opsi pembaca</string>
+    <string name="reader_page_grid">Lompat ke halaman</string>
+    <string name="reader_action_favorite">Favorit</string>
+    <string name="reader_save_page">Simpan halaman %1$d</string>
+    <string name="reader_share_page">Bagikan halaman %1$d</string>
+    <string name="reader_action_share_gallery">Bagikan galeri</string>
+    <string name="reader_preset_default">Bawaan</string>
+    <string name="reader_preset_right_to_left">Kanan ke kiri</string>
+    <string name="reader_preset_webtoon">Webtoon</string>
+    <string name="reader_option_advanced">Lanjutan</string>
+    <string name="reader_option_layout">Tata letak</string>
+    <string name="reader_option_layout_single">Satu halaman</string>
+    <string name="reader_option_layout_double">Dua halaman</string>
+    <string name="reader_option_layout_auto">Otomatis</string>
+    <string name="reader_option_orientation">Orientasi</string>
+    <string name="reader_option_horizontal">Horizontal</string>
+    <string name="reader_option_vertical">Vertikal</string>
+    <string name="reader_option_reverse">Terbalik</string>
+    <string name="reader_option_snap">Pas per halaman</string>
+    <string name="reader_option_instant_flip">Balik halaman seketika</string>
+    <string name="reader_option_padding">Paskan halaman ke layar</string>
+    <string name="reader_fab_download">Unduhan latar belakang</string>
+    <string name="reader_fab_download_cancel">Batalkan unduhan latar belakang</string>
+    <string name="reader_notification_text">Mengunduh&#8230;</string>
+    <string name="reader_notification_complete">Unduhan selesai</string>
+    <string name="volume_page_turn_notice">Tombol volume membalik halaman. Anda dapat mematikannya di pengaturan.</string>
+
+    <string name="camera_denied">Deteksi kedipan mata tidak bisa berfungsi tanpa izin kamera</string>
+    <string name="no_camera">Tidak terdeteksi kamera depan di perangkat ini</string>
+
+    <!-- DOWNLOADER -->
+    <string name="downloader_running">Pengunduh dimulai…</string>
+
+    <!-- SETTINGS -->
+
+    <string name="settings_title">Pengaturan</string>
+    <string name="settings_back">Kembali</string>
+
+    <string name="settings_app_version_title">Versi aplikasi (Tap untuk memeriksa pembaruan)</string>
+    <string name="settings_app_version_description">v%s</string>
+    <string name="settings_beta">Perbarui dari kanal beta</string>
+
+    <!-- SEARCH -->
+
+    <string name="settings_search_title">Pengaturan pencarian</string>
+    <string name="settings_galleries_per_page">Galeri per halaman</string>
+    <string name="settings_simplified_search_title">Pencarian sederhana</string>
+    <string name="settings_simplified_search_summary">Ketik seluruh kueri sebagai teks biasa, seperti bilah pencarian sebelumnya</string>
+    <string name="settings_default_query">Kueri pencarian default</string>
+
+    <!-- SETTINGS/STORAGE -->
+
+    <string name="settings_storage">Penyimpanan</string>
+
+    <!-- SETTINGS/STORAGE / MANAGE STORAGE -->
+
+    <string name="settings_manage_storage">Kelola Penyimpanan</string>
+    <string name="settings_storage_usage">Sedang menggunakan %s</string>
+    <string name="settings_clear_cache">Bersihkan cache</string>
+    <string name="settings_clear_cache_alert_message">Menghapus cache bisa mempengaruhi kecepatan memuat gambar, lanjutkan?</string>
+    <string name="settings_recover_downloads">Buat ulang daftar terunduh</string>
+    <string name="settings_restore_download_order">Pulihkan urutan unduhan</string>
+    <string name="settings_restore_download_order_summary">Urutkan unduhan menurut waktu terakhir folder unduhan diubah</string>
+    <string name="settings_clear_history">Hapus riwayat</string>
+    <string name="settings_clear_history_alert_message">Ini akan menghapus seluruh isi riwayat, lanjutkan?</string>
+    <string name="settings_clear_history_summary">%1$d entri riwayat disimpan</string>
+
+    <!-- SETTINGS/STORAGE / MISCELLANEOUS -->
+
+    <string name="settings_download_folder_name">Pola nama folder</string>
+    <string name="settings_invalid_download_folder_name">Pola nama folder mengandung karakter yang tidak sah.</string>
+    <string name="settings_download_folder_name_message">%s akan digantikan dengan nilai yang disesuaikan\n\n%s</string>
+    <string name="settings_download_folder">Folder unduhan</string>
+    <string name="settings_download_archive">Simpan unduhan sebagai ZIP</string>
+    <string name="settings_download_archive_summary">Setiap unduhan baru disimpan sebagai satu berkas .zip, bukan folder berisi gambar. Galeri yang sudah diunduh tetap dalam bentuk saat disimpan.</string>
+    <string name="settings_download_folder_removable">Penyimpanan Lepasan</string>
+    <string name="settings_download_folder_internal">Penyimpanan Internal</string>
+    <string name="settings_download_folder_available">%s tersedia</string>
+    <string name="settings_download_folder_custom">Lokasi Kustom</string>
+    <string name="settings_download_folder_not_writable">Folder tidak dapat ditulisi. Silahkan pilih yang lain.</string>
+    <string name="settings_cache_limit">Batas Besar Cache</string>
+    <string name="settings_nomedia_title">Sembunyikan gambar dari galeri</string>
+    <string name="settings_low_quality">Gambar kualitas rendah</string>
+    <string name="settings_low_quality_summary">Muat versi gambar kualitas rendah untuk menghemat waktu muat dan penggunaan data</string>
+
+    <!-- SETTINGS/APP LOCK -->
+
+    <string name="settings_app_lock">Kunci Aplikasi</string>
+    <string name="settings_app_lock_type">Jenis kunci aplikasi</string>
+
+    <!-- SETTINGS/NETWORKING -->
+    <string name="settings_networking">Jaringan</string>
+    <string name="settings_mirror_summary">Muat gambar dari jaringan mirror</string>
+    <string name="settings_proxy_title">Proxy</string>
+    <string name="settings_max_concurrent_download">Jumlah Unduhan Bersamaan</string>
+
+    <!-- SETTINGS/MISCELLANEOUS -->
+
+    <string name="settings_miscellaneous_title">Lain-Lain</string>
+    <string name="settings_tag_translation">Bahasa Tag</string>
+    <string name="settings_tag_translation_message">Berpartisipasi dalam terjemahan di GitHub</string>
+    <string name="settings_security_mode_title">Nyalakan mode kemananan</string>
+    <string name="settings_security_mode_summary">Buat tampilan tidak bisa dilihat dari aplikasi baru-baru ini dan tangkapan layar.</string>
+    <string name="settings_dark_mode_title">Tema gelap</string>
+    <string name="settings_dark_mode_system">Ikuti pengaturan sistem</string>
+    <string name="settings_dark_mode_on">Nyala</string>
+    <string name="settings_dark_mode_off">Mati</string>
+    <string name="settings_import_old_galleries">Impor galeri lama</string>
+    <string name="settings_user_id">ID Pengguna</string>
+    <string name="settings_oss">Info Sumber Terbuka</string>
+
+    <!-- MANAGE FAVORITES -->
+
+    <string name="settings_manage_favorites">Kelola favorit</string>
+    <string name="settings_backup_title">Cadangkan favorit</string>
+    <string name="settings_backup_failed">Gagal Mengunggah</string>
+    <string name="settings_backup_share">Bagikan Cadangan</string>
+    <string name="settings_backup_file_created">Berkas cadangan dibuat</string>
+    <string name="settings_restore_title">Kembalikan favorit</string>
+    <string name="settings_restore_failed">Gagal mengembalikan</string>
+    <string name="settings_restore_success">%1$d entri dikembalikan</string>
+
+    <!-- SETTINGS/APP LOCK ACTIVITY -->
+
+    <string name="settings_lock_none">Tidak ada</string>
+    <string name="settings_lock_pattern">Pola</string>
+    <string name="settings_lock_password">Kata Sandi</string>
+    <string name="settings_lock_timeout">Kunci otomatis setelah</string>
+    <string name="settings_lock_timeout_immediately">Langsung</string>
+    <string name="settings_lock_timeout_1">1 menit</string>
+    <string name="settings_lock_timeout_5">5 menit</string>
+    <string name="settings_lock_timeout_15">15 menit</string>
+    <string name="settings_lock_timeout_30">30 menit</string>
+    <string name="settings_lock_biometrics">Biometrik</string>
+    <string name="settings_lock_fingerprint">Sidik Jari</string>
+    <string name="settings_lock_fingerprint_without_lock">Sidik Jari hanya bisa dipakai jika jenis kunci lain juga aktif</string>
+    
+    <string name="settings_lock_enabled">Aktif</string>
+    <string name="settings_lock_confirm">Masukkan kunci yang sama sekali lagi untuk mengkonfirmasi</string>
+    <string name="settings_lock_remove_message">Hilangkan kunci?</string>
+    <string name="settings_lock_wrong_confirm">Kunci berbeda dari sebelumnya, silahkan coba lagi.</string>
+    
+    <string name="settings_lock_fingerprint_prompt">Kunci Sidik Jari Hitomi™</string>
+    <string name="settings_lock_fingerprint_prompt_subtitle">Kami perlu bukti bahwa anda memang ras terkuat dibumi.</string>
+
+    <!-- SETTINGS/DEFAULT QUERY DIALOG -->
+
+    <string name="default_query_moved_summary">Dipindahkan ke layar pencarian</string>
+    <string name="default_query_moved_message">Ketuk bilah pencarian untuk membukanya, lalu pilih bahasa atau buka filter dari bilah di bagian bawah kartu.</string>
+    <string name="default_query_moved_screenshot_description">Tombol bahasa dan filter di bagian bawah kartu pencarian</string>
+    <string name="default_query_dialog_filter_BL">Jangan tampilkan BL</string>
+    <string name="default_query_dialog_filter_guro">Jangan tampilkan Guro</string>
+    <string name="default_query_dialog_filter_loli">Saya bukan pedo</string>
+    <string name="default_query_dialog_language_selector_none">Apapun</string>
+    <string name="settings_mirror_title">Mirror</string>
+
+    <!-- PROXY DIALOG -->
+    <string name="proxy_dialog_addr_hint">Alamat</string>
+    <string name="proxy_dialog_port_hint">Port</string>
+    <string name="proxy_dialog_username_hint">Nama Pengguna</string>
+    <string name="proxy_dialog_password_hint">Kata Sandi</string>
+    <string name="proxy_dialog_error">Nilai salah</string>
+
+    <!-- IMPORT OLD GALLERIES -->
+    <string name="import_old_galleries_folder_not_readable">Folder ini tidak bisa dibaca</string>
+    <string name="import_old_galleries_notification">Mengimpor galeri lama…</string>
+    <string name="import_old_galleries_notification_done">Impor selesai</string>
+
+    <string name="search_bar_edit_tag">Ubah tag</string>
+    <string name="search_remove_query_item_description">Hapus item kueri</string>
+    <string name="search_clear_query">Hapus semua tag</string>
+    <string name="search_banned_tags_title">Tag yang diblokir</string>
+    <string name="search_banned_tags_remove">Batalkan blokir tag</string>
+    <string name="search_error_title">Terjadi kesalahan</string>
+    <string name="search_error_detail">Detail</string>
+    <string name="search_bar_close_tag_editor">Tutup editor tag</string>
+    <string name="search_language_more">%1$s +%2$d</string>
+    <string name="search_filters_title">Filter pencarian</string>
+    <string name="search_filters_back">Kembali ke kueri</string>
+    <string name="search_filters_action_count">Filter pencarian, %d aktif</string>
+    <string name="search_history_title">Pencarian terakhir</string>
+    <string name="search_history_back">Kembali ke kueri</string>
+    <string name="search_history_empty">Pencarian yang Anda jalankan muncul di sini.</string>
+    <string name="search_history_remove">Hapus dari pencarian terakhir</string>
+    <string name="search_history_clear">Hapus semua pencarian terakhir</string>
+    <string name="search_watchlist_title">Daftar pantauan</string>
+    <string name="search_watchlist_back">Kembali ke kueri</string>
+    <string name="search_watchlist_empty">Pencarian yang Anda pantau muncul di sini. Hitomi memeriksanya di latar belakang dan memberi tahu temuannya.</string>
+    <string name="search_watchlist_remove">Berhenti memantau</string>
+    <string name="search_watchlist_check_now">Periksa sekarang</string>
+    <plurals name="search_watchlist_new">
+        <item quantity="other">%d galeri baru</item>
+    </plurals>
+    <string name="search_watchlist_unchecked">Belum diperiksa</string>
+    <string name="search_watchlist_checked">Diperiksa %1$s</string>
+    <string name="search_watch_query">Pantau pencarian ini</string>
+    <string name="search_unwatch_query">Berhenti memantau pencarian ini</string>
+    <plurals name="watchlist_notification_title">
+        <item quantity="other">%d galeri baru</item>
+    </plurals>
+    <string name="watchlist_notification_more">dan %d lainnya</string>
+    <string name="tag_add_favorite">Tambahkan ke tag favorit</string>
+    <string name="tag_remove_favorite">Hapus dari tag favorit</string>
+    <string name="tag_ban">Blokir %1$s</string>
+    <string name="tag_unban">Buka blokir %1$s</string>
+    <string name="gallery_open">Buka di pembaca</string>
+    <string name="gallery_download">Unduh</string>
+    <string name="gallery_read_later">Baca nanti</string>
+    <string name="gallery_unmark_read_later">Hapus dari baca nanti</string>
+    <string name="gallery_cancel_download">Batalkan unduhan</string>
+    <string name="gallery_remove_download">Hapus unduhan</string>
+    <string name="gallery_saved">Tersimpan</string>
+    <string name="gallery_download_missing">Berkas hilang</string>
+    <string name="gallery_download_again">Unduh lagi</string>
+    <string name="gallery_remove_download_title">Hapus unduhan?</string>
+    <string name="gallery_remove_download_message">%1$s akan dihapus dari perangkat ini. Riwayatnya tetap ada, dan Anda bisa mengunduhnya lagi.</string>
+    <string name="gallery_remove_download_confirm">Hapus</string>
+    <string name="gallery_remove_history">Hapus dari riwayat</string>
+    <string name="gallery_remove_both">Hapus keduanya</string>
+    <string name="gallery_remove_both_title">Hapus unduhan dan riwayat?</string>
+    <string name="gallery_remove_both_message">%1$s akan dihapus dari perangkat ini dan dari riwayat Anda.</string>
+    <string name="gallery_copy_id">Salin ID galeri</string>
+    <string name="gallery_copy_link">Salin tautan</string>
+    <string name="close">Tutup</string>
+    <string name="doujinshi">Doujinshi</string>
+    <string name="manga">Manga</string>
+    <string name="artist_cg">CG Artis</string>
+    <string name="game_cg">CG Game</string>
+    <string name="image_set">Kumpulan Gambar</string>
+    <string name="settings_reader_title">Pengaturan pembaca</string>
+    <string name="settings_tap_sides_title">Ketuk sisi untuk membalik halaman</string>
+    <string name="settings_tap_sides_summary">Ketukan pada sisi awal membaca kembali ke halaman sebelumnya; jika mati, ketukan di mana pun maju</string>
+    <string name="settings_multipage_portrait_title">Izinkan dalam mode potret</string>
+    <string name="settings_multipage_portrait_summary">Hanya pada layar yang cukup lebar untuk dua halaman, seperti perangkat lipat yang terbuka</string>
+    <string name="settings_multipage_fit">Penyesuaian halaman</string>
+    <string name="settings_multipage_fit_screen">Sesuaikan dengan layar</string>
+    <string name="settings_multipage_fit_fill">Penuhi layar</string>
+    <string name="settings_multipage_order">Urutan halaman</string>
+    <string name="settings_multipage_order_auto">Ikuti arah balik halaman</string>
+    <string name="settings_multipage_order_ltr">Kiri ke kanan</string>
+    <string name="settings_multipage_order_rtl">Kanan ke kiri</string>
+    <string name="reader_option_cover">Tampilkan sampul sendirian</string>
+    <string name="settings_volume_page_turn_title">Balik halaman dengan tombol volume</string>
+    <string name="settings_volume_page_turn_summary">Volume atas untuk mundur, volume bawah untuk maju</string>
+    <string name="search_no_result_empty_term">Tidak ada galeri yang cocok dengan istilah ini.</string>
+    <string name="search_no_result_excluding_term">Istilah ini menyingkirkan semua yang ditemukan oleh sisa pencarian.</string>
+    <string name="search_no_result_remove_term">Hapus istilah ini</string>
+    <string name="search_no_result_no_overlap">Setiap istilah menemukan sesuatu sendiri, tetapi tidak ada galeri yang memenuhi semuanya sekaligus.</string>
+    <string name="search_no_result_language">Tidak ada hasil pencarian ini dalam bahasa yang kamu pilih.</string>
+    <string name="search_no_result_edit_languages">Ubah bahasa</string>
+    <string name="search_no_result_required_tag">Filter pencarian mewajibkan tag ini, dan tidak ada hasil pencarian yang membawanya.</string>
+    <string name="search_no_result_banned_tag">Filter pencarian melarang tag ini, dan semua hasil pencarian membawanya.</string>
+    <string name="search_no_result_filtered">Filter pencarian menyembunyikan semua yang ditemukan pencarian ini.</string>
+    <string name="search_no_result_edit_filters">Ubah filter pencarian</string>
+    <string name="main_page_load_failed">Tidak satu pun galeri di halaman ini bisa dimuat.</string>
+    <string name="history_empty">Galeri yang kamu buka muncul di sini.</string>
+    <string name="history_no_match">Tidak ada galeri yang pernah kamu buka cocok dengan pencarian ini.</string>
+    <string name="favorites_empty">Galeri yang kamu favoritkan muncul di sini.</string>
+    <string name="favorites_no_match">Tidak ada favoritmu yang cocok dengan pencarian ini.</string>
+    <string name="downloads_empty">Galeri yang kamu unduh muncul di sini.</string>
+    <string name="downloads_no_match">Tidak ada unduhanmu yang cocok dengan pencarian ini.</string>
+</resources>

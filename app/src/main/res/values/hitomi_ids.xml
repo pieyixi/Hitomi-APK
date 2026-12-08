@@ -1,0 +1,5 @@
+<resources>
+ <item name="pupil_search_overlay" type="id"/>
+ <item name="action_hitomi_read_later" type="id"/>
+ <item name="action_hitomi_languages" type="id"/>
+</resources>

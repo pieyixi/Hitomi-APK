@@ -1,0 +1,357 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Translate needed down here -->
+
+    <string name="warning">警告</string>
+    <string name="error">错误</string>
+
+    <string name="ignore">忽略</string>
+
+    <string name="unlimited">无限制</string>
+
+    <string name="copied_to_clipboard">已复制到剪贴板</string>
+
+    <string name="channel_download">下载</string>
+    <string name="channel_download_description">显示下载状态</string>
+
+    <string name="channel_downloader">下载器</string>
+    <string name="channel_downloader_description">显示下载器状态</string>
+
+    <string name="channel_update">更新</string>
+    <string name="channel_update_description">显示更新进度</string>
+
+
+    <string name="unable_to_connect">无法连接到 hitomi.la</string>
+
+    <string name="lock_corrupted">锁文件已损坏！请重新安装 Hitomi</string>
+
+    <string name="main_no_result">没有结果</string>
+
+    <string name="unaccessible_download_folder">从 Android 11 起，当前的下载文件夹无法被外部应用访问。要更改下载文件夹吗？</string>
+
+    <string name="notification_denied">后台下载需要通知权限。如果拒绝本应用的通知，应用内更新和后台下载都将被停用。</string>
+
+    <string name="main_drawer_home">首页</string>
+    <string name="main_drawer_history">历史记录</string>
+    <string name="main_drawer_downloads">下载</string>
+    <string name="main_drawer_favorite">收藏</string>
+    <string name="main_drawer_group_contact_title">联系</string>
+    <string name="main_drawer_group_contact_help">帮助</string>
+    <string name="main_drawer_group_contact_homepage">访问主页</string>
+    <string name="main_drawer_group_contact_github">访问 GitHub</string>
+    <string name="main_drawer_group_contact_email">给我发邮件！</string>
+    <string name="main_drawer_grouop_contact_discord">Discord</string>
+
+    <string name="main_menu_detailed">详细模式</string>
+    <string name="main_menu_thin">紧凑模式</string>
+    <string name="main_menu_grid">网格模式</string>
+
+    <string name="main_menu_sort">排序</string>
+    <string name="main_menu_sort_date_added">添加日期</string>
+    <string name="main_menu_sort_date_published">发布日期</string>
+    <string name="main_menu_sort_oldest_first">最旧在前</string>
+    <string name="main_menu_sort_newest_first">最新在前</string>
+    <string name="main_menu_sort_popular_today">热门：今日</string>
+    <string name="main_menu_sort_popular_week">热门：本周</string>
+    <string name="main_menu_sort_popular_month">热门：本月</string>
+    <string name="main_menu_sort_popular_year">热门：今年</string>
+    <string name="main_menu_sort_random">随机</string>
+
+    <string name="main_menu_more">更多操作</string>
+    <string name="main_jump_title">跳转到页面</string>
+    <string name="main_jump_message">当前页：%1$d\n最大页：%2$d</string>
+    <string name="main_open_gallery_by_id">按 ID 打开画廊</string>
+    <string name="reader_failed_to_find_gallery">无法打开画廊</string>
+    <string name="main_fab_random">打开随机画廊</string>
+    <string name="main_fab_cancel">取消所有下载</string>
+
+    <string name="main_move_to_page">跳转到第 %1$d 页</string>
+
+    <string name="main_download">下载</string>
+    <string name="main_delete">删除</string>
+
+    <string name="update_title">有可用更新</string>
+    <string name="update_download_completed">下载完成</string>
+    <string name="update_download_completed_description">点击此处更新</string>
+    <string name="update_notification_description">正在下载更新&#8230;</string>
+    <string name="update_release_note"># 更新说明(v%1$s)\n%2$s</string>
+
+    <string name="search_hint">搜索画廊</string>
+    <string name="search_all">搜索所有画廊</string>
+    <string name="search_show_histories">显示历史记录</string>
+    <string name="search_show_tags">显示收藏的标签</string>
+    <string name="search_favorite_artists">收藏的作者</string>
+    <string name="search_read_later">稍后阅读</string>
+
+    <string name="gallery_details">详情</string>
+    <string name="gallery_thumbnails">缩略图</string>
+    <string name="gallery_related">相关画廊</string>
+    <string name="gallery_artists">作者</string>
+    <string name="gallery_groups">社团</string>
+    <string name="gallery_language">语言</string>
+    <string name="gallery_series">系列</string>
+    <string name="gallery_characters">角色</string>
+    <string name="gallery_tags">标签</string>
+
+    <string name="galleryblock_series">系列：%1$s</string>
+    <string name="galleryblock_type">类型：%1$s</string>
+    <string name="galleryblock_language">语言：%1$s</string>
+    <string name="galleryblock_menu">更多操作</string>
+    <string name="galleryblock_menu_artist">%1$s 的更多作品</string>
+    <string name="galleryblock_menu_group">来自 %1$s 的更多作品</string>
+
+    <!-- READER -->
+
+    <string name="reader_loading">加载中</string>
+    <string name="reader_fab_retry">重试</string>
+    <string name="reader_fab_auto">眨眼滚动</string>
+    <string name="reader_fab_auto_cancel">停止眨眼滚动</string>
+    <string name="reader_fab_timer">定时翻页</string>
+    <string name="reader_fab_timer_cancel">停止定时翻页</string>
+    <string name="reader_timer_interval">每页秒数</string>
+    <string name="reader_image_saved">图片已保存</string>
+    <string name="reader_image_save_failed">无法保存图片</string>
+    <string name="reader_image_share_failed">无法分享图片</string>
+    <string name="reader_options">阅读器选项</string>
+    <string name="reader_page_grid">跳转到某页</string>
+    <string name="reader_action_favorite">收藏</string>
+    <string name="reader_save_page">保存第 %1$d 页</string>
+    <string name="reader_share_page">分享第 %1$d 页</string>
+    <string name="reader_action_share_gallery">分享画廊</string>
+    <string name="reader_preset_default">默认</string>
+    <string name="reader_preset_right_to_left">从右到左</string>
+    <string name="reader_preset_webtoon">条漫</string>
+    <string name="reader_option_advanced">高级</string>
+    <string name="reader_option_layout">布局</string>
+    <string name="reader_option_layout_single">单页</string>
+    <string name="reader_option_layout_double">双页</string>
+    <string name="reader_option_layout_auto">自动</string>
+    <string name="reader_option_orientation">方向</string>
+    <string name="reader_option_horizontal">横向</string>
+    <string name="reader_option_vertical">纵向</string>
+    <string name="reader_option_reverse">反向</string>
+    <string name="reader_option_snap">按页对齐</string>
+    <string name="reader_option_instant_flip">立即翻页</string>
+    <string name="reader_option_padding">页面适应屏幕</string>
+    <string name="reader_fab_download">后台下载</string>
+    <string name="reader_fab_download_cancel">取消后台下载</string>
+    <string name="reader_notification_text">正在下载&#8230;</string>
+    <string name="reader_notification_complete">下载完成</string>
+    <string name="volume_page_turn_notice">音量键可以翻页。可在设置中关闭。</string>
+
+    <string name="camera_denied">未授予权限，无法使用眨眼检测</string>
+    <string name="no_camera">此设备没有前置摄像头</string>
+
+    <!-- DOWNLOADER -->
+    <string name="downloader_running">下载器运行中…</string>
+
+    <!-- SETTINGS -->
+
+    <string name="settings_title">设置</string>
+    <string name="settings_back">返回</string>
+
+    <string name="settings_app_version_title">应用版本（点击检查更新）</string>
+    <string name="settings_app_version_description">v%s</string>
+    <string name="settings_beta">从 Beta 频道更新</string>
+
+    <!-- SEARCH -->
+
+    <string name="settings_search_title">搜索设置</string>
+    <string name="settings_galleries_per_page">每页画廊数量</string>
+    <string name="settings_simplified_search_title">简易搜索</string>
+    <string name="settings_simplified_search_summary">像以前的搜索栏那样，用纯文本输入整条查询</string>
+    <string name="settings_default_query">默认查询</string>
+
+    <!-- SETTINGS/READER -->
+
+    <string name="settings_reader_title">阅读器设置</string>
+    <string name="settings_tap_sides_title">点按两侧翻页</string>
+    <string name="settings_tap_sides_summary">点按阅读起始的一侧会返回上一页；关闭后点按任何位置都会前进</string>
+    <string name="settings_multipage_portrait_title">竖屏时也启用</string>
+    <string name="settings_multipage_portrait_summary">仅在宽度足以容纳两页的屏幕上生效，例如展开的折叠设备</string>
+    <string name="settings_multipage_fit">页面缩放</string>
+    <string name="settings_multipage_fit_screen">适应屏幕</string>
+    <string name="settings_multipage_fit_fill">填满屏幕</string>
+    <string name="settings_multipage_order">页面顺序</string>
+    <string name="settings_multipage_order_auto">跟随翻页方向</string>
+    <string name="settings_multipage_order_ltr">从左到右</string>
+    <string name="settings_multipage_order_rtl">从右到左</string>
+    <string name="reader_option_cover">封面单独显示</string>
+    <string name="settings_volume_page_turn_title">使用音量键翻页</string>
+    <string name="settings_volume_page_turn_summary">音量加为上一页，音量减为下一页</string>
+
+    <!-- SETTINGS/STORAGE -->
+
+    <string name="settings_storage">存储</string>
+
+    <!-- SETTINGS/STORAGE / MANAGE STORAGE -->
+
+    <string name="settings_manage_storage">管理存储</string>
+    <string name="settings_storage_usage">当前占用 %s</string>
+    <string name="settings_clear_cache">清除缓存</string>
+    <string name="settings_clear_cache_alert_message">删除缓存会影响图片加载速度。要继续吗？</string>
+    <string name="settings_recover_downloads">重建下载数据库</string>
+    <string name="settings_restore_download_order">恢复下载顺序</string>
+    <string name="settings_restore_download_order_summary">按每个下载文件夹的最后修改时间排序下载项</string>
+    <string name="settings_clear_history">清除历史记录</string>
+    <string name="settings_clear_history_alert_message">要清除历史记录吗？</string>
+    <string name="settings_clear_history_summary">已保存 %1$d 条历史记录</string>
+
+    <!-- SETTINGS/STORAGE / MISCELLANEOUS -->
+
+    <string name="settings_download_folder_name">文件夹命名规则</string>
+    <string name="settings_invalid_download_folder_name">文件夹命名规则含有无效字符</string>
+    <string name="settings_download_folder_name_message">%s 会被替换为对应的值\n\n%s</string>
+    <string name="settings_download_folder">下载文件夹</string>
+    <string name="settings_download_folder_removable">可移动存储</string>
+    <string name="settings_download_folder_internal">内部存储</string>
+    <string name="settings_download_folder_available">%s 可用</string>
+    <string name="settings_download_folder_custom">自定义位置</string>
+    <string name="settings_download_folder_not_writable">此文件夹不可写入。请另选一个文件夹。</string>
+    <string name="settings_cache_limit">缓存上限</string>
+    <string name="settings_nomedia_title">在相册中隐藏图片</string>
+    <string name="settings_low_quality">低画质图片</string>
+    <string name="settings_low_quality_summary">加载低画质图片以提升加载速度并减少流量消耗</string>
+
+    <!-- SETTINGS/APP LOCK -->
+
+    <string name="settings_app_lock">应用锁</string>
+    <string name="settings_app_lock_type">应用锁类型</string>
+
+    <!-- SETTINGS/NETWORKING -->
+    <string name="settings_networking">网络</string>
+    <string name="settings_mirror_summary">从镜像站加载图片</string>
+    <string name="settings_proxy_title">代理</string>
+    <string name="settings_max_concurrent_download">并发下载数</string>
+
+    <!-- SETTINGS/MISCELLANEOUS -->
+
+    <string name="settings_miscellaneous_title">杂项</string>
+    <string name="settings_tag_translation">标签语言</string>
+    <string name="settings_tag_translation_message">在 GitHub 上参与翻译</string>
+    <string name="settings_security_mode_title">启用安全模式</string>
+    <string name="settings_security_mode_summary">启用安全模式，在最近任务列表中隐藏屏幕内容</string>
+    <string name="settings_dark_mode_title">深色模式</string>
+    <string name="settings_dark_mode_system">跟随系统设置</string>
+    <string name="settings_dark_mode_on">开启</string>
+    <string name="settings_dark_mode_off">关闭</string>
+    <string name="settings_import_old_galleries">导入旧的画廊</string>
+    <string name="settings_user_id">用户 ID</string>
+    <string name="settings_oss">开源声明</string>
+
+    <!-- MANAGE FAVORITES -->
+
+    <string name="settings_manage_favorites">管理收藏</string>
+    <string name="settings_backup_title">备份收藏</string>
+    <string name="settings_backup_failed">上传失败</string>
+    <string name="settings_backup_share">分享备份</string>
+    <string name="settings_backup_file_created">备份文件已创建</string>
+    <string name="settings_restore_title">恢复收藏</string>
+    <string name="settings_restore_failed">恢复失败</string>
+    <string name="settings_restore_success">已恢复 %1$d 个条目</string>
+
+    <!-- SETTINGS/APP LOCK ACTIVITY -->
+
+    <string name="settings_lock_none">无</string>
+    <string name="settings_lock_pattern">图案</string>
+    <string name="settings_lock_password">密码</string>
+    <string name="settings_lock_timeout">自动锁定时间</string>
+    <string name="settings_lock_timeout_immediately">立即</string>
+    <string name="settings_lock_timeout_1">1 分钟</string>
+    <string name="settings_lock_timeout_5">5 分钟</string>
+    <string name="settings_lock_timeout_15">15 分钟</string>
+    <string name="settings_lock_timeout_30">30 分钟</string>
+    <string name="settings_lock_biometrics">生物识别</string>
+    <string name="settings_lock_fingerprint">指纹</string>
+    <string name="settings_lock_fingerprint_without_lock">只有在启用了其他锁定方式后才能启用指纹</string>
+    <string name="settings_lock_fingerprint_prompt">Hitomi Fingerprint Lock™</string>
+    <string name="settings_lock_enabled">已启用</string>
+    <string name="settings_lock_confirm">再次输入相同的锁以确认</string>
+    <string name="settings_lock_remove_message">要移除锁吗？</string>
+    <string name="settings_lock_wrong_confirm">两次输入的锁不一致。请重试。</string>
+
+    <!-- SETTINGS/DEFAULT QUERY DIALOG -->
+
+    <string name="default_query_moved_summary">已移至搜索界面</string>
+    <string name="default_query_moved_message">点击搜索栏将其展开，然后在卡片底部的栏中选择语言或打开筛选条件。</string>
+    <string name="default_query_moved_screenshot_description">搜索卡片底部的语言与筛选控件</string>
+    <string name="default_query_dialog_filter_BL">过滤 BL</string>
+    <string name="default_query_dialog_filter_guro">过滤 Guro</string>
+    <string name="default_query_dialog_filter_loli">登场人物全部年满 18 岁</string>
+    <string name="default_query_dialog_language_selector_none">任意</string>
+    <string name="settings_mirror_title">镜像站</string>
+
+    <!-- PROXY DIALOG -->
+    <string name="proxy_dialog_addr_hint">地址</string>
+    <string name="proxy_dialog_port_hint">端口</string>
+    <string name="proxy_dialog_username_hint">用户名</string>
+    <string name="proxy_dialog_password_hint">密码</string>
+    <string name="proxy_dialog_error">值有误</string>
+
+    <!-- IMPORT OLD GALLERIES -->
+    <string name="import_old_galleries_folder_not_readable">此文件夹不可读取</string>
+    <string name="import_old_galleries_notification">正在导入旧的画廊…</string>
+    <string name="import_old_galleries_notification_done">导入完成</string>
+    <string name="settings_lock_fingerprint_prompt_subtitle">我靠，又来了</string>
+
+    <string name="search_bar_edit_tag">编辑标签</string>
+    <string name="search_remove_query_item_description">移除查询项</string>
+    <string name="search_clear_query">清除所有标签</string>
+    <string name="search_language_more">%1$s 等 %2$d 个</string>
+    <string name="search_error_title">发生错误</string>
+    <string name="search_error_detail">详情</string>
+    <string name="search_bar_close_tag_editor">关闭标签编辑器</string>
+    <string name="search_filters_title">搜索筛选</string>
+    <string name="search_filters_back">返回查询</string>
+    <string name="search_filters_action_count">搜索筛选，已启用 %d 个</string>
+    <string name="search_history_title">最近搜索</string>
+    <string name="search_history_back">返回查询</string>
+    <string name="search_history_empty">你搜索过的内容会显示在这里。</string>
+    <string name="search_history_remove">从最近搜索中移除</string>
+    <string name="search_history_clear">清除最近搜索</string>
+    <string name="search_banned_tags_title">屏蔽的标签</string>
+    <string name="search_banned_tags_remove">取消屏蔽标签</string>
+    <string name="tag_add_favorite">添加到收藏的标签</string>
+    <string name="tag_remove_favorite">从收藏的标签中移除</string>
+    <string name="tag_ban">屏蔽 %1$s</string>
+    <string name="tag_unban">取消屏蔽 %1$s</string>
+    <string name="gallery_open">在阅读器中打开</string>
+    <string name="gallery_download">下载</string>
+    <string name="gallery_read_later">稍后阅读</string>
+    <string name="gallery_unmark_read_later">取消标记为稍后阅读</string>
+    <string name="gallery_cancel_download">取消下载</string>
+    <string name="gallery_remove_download">删除下载</string>
+    <string name="gallery_saved">已保存</string>
+    <string name="gallery_remove_download_title">要删除下载吗？</string>
+    <string name="gallery_remove_download_message">%1$s 将从此设备删除。它仍会保留在历史记录中，你可以再次下载。</string>
+    <string name="gallery_remove_download_confirm">删除</string>
+    <string name="gallery_remove_history">从历史记录中移除</string>
+    <string name="gallery_remove_both">全部删除</string>
+    <string name="gallery_remove_both_title">要删除下载和历史记录吗？</string>
+    <string name="gallery_remove_both_message">%1$s 将从此设备删除，并从历史记录中移除。</string>
+    <string name="gallery_copy_id">复制画廊 ID</string>
+    <string name="gallery_copy_link">复制链接</string>
+    <string name="close">关闭</string>
+    <string name="doujinshi">同人志</string>
+    <string name="manga">漫画</string>
+    <string name="artist_cg">画师 CG</string>
+    <string name="game_cg">游戏 CG</string>
+    <string name="image_set">图集</string>
+    <string name="search_no_result_empty_term">没有任何画廊符合这个条件。</string>
+    <string name="search_no_result_excluding_term">这个条件排除了其余搜索找到的全部结果。</string>
+    <string name="search_no_result_remove_term">移除这个条件</string>
+    <string name="search_no_result_no_overlap">每个条件单独都有结果，但没有画廊能同时满足全部条件。</string>
+    <string name="search_no_result_language">搜索结果中没有你所选语言的画廊。</string>
+    <string name="search_no_result_edit_languages">更改语言</string>
+    <string name="search_no_result_required_tag">搜索过滤器要求这个标签，但搜索结果中没有画廊带有它。</string>
+    <string name="search_no_result_banned_tag">搜索过滤器屏蔽了这个标签，而搜索结果全部带有它。</string>
+    <string name="search_no_result_filtered">搜索过滤器隐藏了这次搜索找到的全部结果。</string>
+    <string name="search_no_result_edit_filters">编辑搜索过滤器</string>
+    <string name="main_page_load_failed">这一页的画廊一个也没能加载。</string>
+    <string name="history_empty">你打开过的画廊会显示在这里。</string>
+    <string name="history_no_match">你打开过的画廊中没有符合这次搜索的。</string>
+    <string name="favorites_empty">你收藏的画廊会显示在这里。</string>
+    <string name="favorites_no_match">你的收藏中没有符合这次搜索的。</string>
+    <string name="downloads_empty">你下载的画廊会显示在这里。</string>
+    <string name="downloads_no_match">你的下载中没有符合这次搜索的。</string>
+</resources>

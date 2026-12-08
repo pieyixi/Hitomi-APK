@@ -1,0 +1,411 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name" translatable="false" tools:override="true">Hitomi</string>
+
+    <string name="release_url" translatable="false">https://codeberg.org/api/v1/repos/pupil/Pupil/releases</string>
+
+    <string name="home_page" translatable="false">http://bit.ly/2EZDClw</string>
+    <string name="help" translatable="false">http://bit.ly/2Z7lNZE</string>
+    <string name="github" translatable="false">https://github.com/tom5079/Pupil/</string>
+    <string name="email" translatable="false">mailto:pupil.hentai@gmail.com</string>
+    <string name="discord" translatable="false">https://discord.gg/Stj4b5v</string>
+
+    <!-- Korean only -->
+    <string name="https_text" translatable="false">해결법</string>
+    <string name="https" translatable="false">https://bit.ly/34dUBwy</string>
+
+    <string name="backup_url" translatable="false">http://ix.io/</string>
+
+    <string name="main_settings" translatable="false">Settings</string>
+    <string name="galleryblock_thumbnail_description" translatable="false">Thumbnail</string>
+
+
+    <string name="galleryblock_artist_with_group" translatable="false">%s (%s)</string>
+
+    <!-- Translate needed down here -->
+
+    <string name="warning">Warning</string>
+    <string name="error">Error</string>
+
+    <string name="ignore">Ignore</string>
+
+    <string name="unlimited">Unlimited</string>
+
+    <string name="copied_to_clipboard">Copied to clipboard</string>
+
+    <string name="channel_download">Download</string>
+    <string name="channel_download_description">Shows download status</string>
+
+    <string name="channel_downloader">Downloader</string>
+    <string name="channel_downloader_description">Shows downloader status</string>
+
+    <string name="channel_update">Update</string>
+    <string name="channel_update_description">Shows update progress</string>
+
+    <string name="channel_watchlist">Watchlist</string>
+    <string name="channel_watchlist_description">Tells you when a watched search turns up something new</string>
+
+
+    <string name="unable_to_connect">Unable to connect to hitomi.la</string>
+
+    <string name="lock_corrupted">Lock file corrupted! Please re-install Hitomi</string>
+
+    <string name="main_no_result">No result</string>
+
+    <string name="unaccessible_download_folder">From Android 11 and above, current Download folder cannot be accessed by outside apps. Would you like to change the download folder?</string>
+
+    <string name="notification_denied">Notification permission is required for background downloads. If you deny notifications from this app, in-app update and background download will be disabled.</string>
+
+    <string name="main_drawer_home">Home</string>
+    <string name="main_drawer_history">History</string>
+    <string name="main_drawer_downloads">Downloads</string>
+    <string name="main_drawer_favorite">Favorites</string>
+    <string name="main_drawer_group_contact_title">Contact</string>
+    <string name="main_drawer_group_contact_help">Help</string>
+    <string name="main_drawer_group_contact_homepage">Visit homepage</string>
+    <string name="main_drawer_group_contact_github">Visit github</string>
+    <string name="main_drawer_group_contact_email">Email me!</string>
+    <string name="main_drawer_grouop_contact_discord">Discord</string>
+
+    <string name="main_menu_detailed">Detailed Mode</string>
+    <string name="main_menu_thin">Thin Mode</string>
+    <string name="main_menu_grid">Grid Mode</string>
+
+    <string name="main_menu_sort">Sort</string>
+    <string name="main_menu_sort_date_added">Date Added</string>
+    <string name="main_menu_sort_date_published">Date Published</string>
+    <string name="main_menu_sort_oldest_first">Oldest first</string>
+    <string name="main_menu_sort_newest_first">Newest first</string>
+    <string name="main_menu_sort_popular_today">Popular: Today</string>
+    <string name="main_menu_sort_popular_week">Popular: Week</string>
+    <string name="main_menu_sort_popular_month">Popular: Month</string>
+    <string name="main_menu_sort_popular_year">Popular: Year</string>
+    <string name="main_menu_sort_random">Random</string>
+
+    <string name="main_menu_more">More actions</string>
+    <string name="main_jump_title">Jump to page</string>
+    <string name="main_jump_message">Current page: %1$d\nMaximum page: %2$d</string>
+    <string name="main_open_gallery_by_id">Open Gallery by ID</string>
+    <string name="reader_failed_to_find_gallery">Failed to open gallery</string>
+    <string name="download_failed_out_of_space">Not enough storage left on this device</string>
+    <string name="download_failed_storage">Could not save to the download folder</string>
+    <string name="download_failed_network">Could not reach hitomi.la</string>
+    <string name="main_fab_random">Open a random gallery</string>
+    <string name="main_fab_cancel">Cancel all downloads</string>
+
+    <string name="main_move_to_page">Move to page %1$d</string>
+
+    <string name="main_download">DOWNLOAD</string>
+    <string name="main_delete">DELETE</string>
+
+    <string name="update_title">Update available</string>
+    <string name="update_download_completed">Download Completed</string>
+    <string name="update_download_completed_description">Click here to update</string>
+    <string name="update_notification_description">Downloading update&#8230;</string>
+    <string name="update_release_note"># Release Note(v%1$s)\n%2$s</string>
+
+    <string name="search_hint">Search galleries</string>
+    <string name="search_all">Search all galleries</string>
+    <string name="search_show_histories">Show histories</string>
+    <string name="search_show_tags">Show favorite tags</string>
+    <string name="search_favorite_artists">Favorite Artists</string>
+    <string name="search_read_later">Read Later</string>
+
+    <string name="gallery_details">Details</string>
+    <string name="gallery_thumbnails">Thumbnails</string>
+    <string name="gallery_related">Related Galleries</string>
+    <string name="gallery_artists">Artists</string>
+    <string name="gallery_groups">Groups</string>
+    <string name="gallery_language">Language</string>
+    <string name="gallery_series">Series</string>
+    <string name="gallery_characters">Characters</string>
+    <string name="gallery_tags">Tags</string>
+
+    <string name="galleryblock_series">Series: %1$s</string>
+    <string name="galleryblock_type">Type: %1$s</string>
+    <string name="galleryblock_language">Language: %1$s</string>
+    <string name="galleryblock_pagecount" translatable="false">%dP</string>
+    <string name="galleryblock_pagecount_progress" translatable="false">%1$d/%2$dP</string>
+    <string name="galleryblock_menu">More actions</string>
+    <string name="galleryblock_menu_artist">More by %1$s</string>
+    <string name="galleryblock_menu_group">More from %1$s</string>
+
+    <!-- READER -->
+
+    <string name="reader_loading">Loading</string>
+    <string name="reader_fab_retry">Retry</string>
+    <string name="reader_fab_auto">Scroll with eye blink</string>
+    <string name="reader_fab_auto_cancel">Stop scroll with eye blink</string>
+    <string name="reader_fab_timer">Turn pages on a timer</string>
+    <string name="reader_fab_timer_cancel">Stop turning pages on a timer</string>
+    <string name="reader_timer_interval">Seconds per page</string>
+    <string name="reader_image_saved">Image saved</string>
+    <string name="reader_image_save_failed">Could not save the image</string>
+    <string name="reader_image_share_failed">Could not share the image</string>
+    <string name="reader_options">Reader options</string>
+    <string name="reader_page_grid">Jump to a page</string>
+    <string name="reader_action_favorite">Favorite</string>
+    <string name="reader_save_page">Save page %1$d</string>
+    <string name="reader_share_page">Share page %1$d</string>
+    <string name="reader_action_share_gallery">Share gallery</string>
+    <string name="reader_preset_default">Default</string>
+    <string name="reader_preset_right_to_left">Right to left</string>
+    <string name="reader_preset_webtoon">Webtoon</string>
+    <string name="reader_option_advanced">Advanced</string>
+    <string name="reader_option_layout">Layout</string>
+    <string name="reader_option_layout_single">Single page</string>
+    <string name="reader_option_layout_double">Two pages</string>
+    <string name="reader_option_layout_auto">Automatic</string>
+    <string name="reader_option_orientation">Orientation</string>
+    <string name="reader_option_horizontal">Horizontal</string>
+    <string name="reader_option_vertical">Vertical</string>
+    <string name="reader_option_reverse">Reverse</string>
+    <string name="reader_option_snap">Snap to pages</string>
+    <string name="reader_option_instant_flip">Flip pages instantly</string>
+    <string name="reader_option_padding">Fit each page to the screen</string>
+    <string name="reader_fab_download">Background download</string>
+    <string name="reader_fab_download_cancel">Cancel background download</string>
+    <string name="reader_notification_text">Downloading&#8230;</string>
+    <string name="reader_notification_complete">Download complete</string>
+    <string name="volume_page_turn_notice">Volume keys turn pages. You can turn this off in settings.</string>
+
+    <string name="camera_denied">Eye blink detection cannot be used without a permission</string>
+    <string name="no_camera">There is no front facing camera in this device</string>
+
+    <!-- DOWNLOADER -->
+    <string name="downloader_running">Downloader running…</string>
+
+    <!-- SETTINGS -->
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_back">Back</string>
+
+    <string name="settings_app_version_title">App version(Click to check update)</string>
+    <string name="settings_app_version_description">v%s</string>
+    <string name="settings_beta">Update from beta channel</string>
+
+    <!-- SEARCH -->
+
+    <string name="settings_search_title">Search Settings</string>
+    <string name="settings_galleries_per_page">Galleries per page</string>
+    <string name="settings_simplified_search_title">Simplified search</string>
+    <string name="settings_simplified_search_summary">Type the whole query as plain text, the way the search bar worked before</string>
+    <string name="settings_default_query">Default query</string>
+
+    <!-- SETTINGS/READER -->
+
+    <string name="settings_reader_title">Reader Settings</string>
+    <string name="settings_tap_sides_title">Tap sides to turn pages</string>
+    <string name="settings_tap_sides_summary">A tap on the side the reading starts from goes back; otherwise every tap goes forward</string>
+    <string name="settings_multipage_portrait_title">Allow in portrait</string>
+    <string name="settings_multipage_portrait_summary">Only on a screen wide enough for two pages, such as an unfolded foldable</string>
+    <string name="settings_multipage_fit">Page scaling</string>
+    <string name="settings_multipage_fit_screen">Fit to screen</string>
+    <string name="settings_multipage_fit_fill">Fill the screen</string>
+    <string name="settings_multipage_order">Page order</string>
+    <string name="settings_multipage_order_auto">Follow page turn direction</string>
+    <string name="settings_multipage_order_ltr">Left to right</string>
+    <string name="settings_multipage_order_rtl">Right to left</string>
+    <string name="reader_option_cover">Show cover alone</string>
+    <string name="settings_volume_page_turn_title">Turn pages with volume keys</string>
+    <string name="settings_volume_page_turn_summary">Volume up goes back, volume down goes forward</string>
+
+    <!-- SETTINGS/STORAGE -->
+
+    <string name="settings_storage">Storage</string>
+
+    <!-- SETTINGS/STORAGE / MANAGE STORAGE -->
+
+    <string name="settings_manage_storage">Manage Storage</string>
+    <string name="settings_storage_usage">Currently using %s</string>
+    <string name="settings_clear_cache">Clear cache</string>
+    <string name="settings_clear_cache_alert_message">Deleting cache can affect image loading speed. Do you want to continue?</string>
+    <string name="settings_recover_downloads">Reconstruct download database</string>
+    <string name="settings_restore_download_order">Restore download order</string>
+    <string name="settings_restore_download_order_summary">Sorts downloads by when each download folder was last modified</string>
+    <string name="settings_clear_history">Clear history</string>
+    <string name="settings_clear_history_alert_message">Do you want to clear histories?</string>
+    <string name="settings_clear_history_summary">%1$d histories saved</string>
+
+    <!-- SETTINGS/STORAGE / MISCELLANEOUS -->
+
+    <string name="settings_download_folder_name">Folder naming pattern</string>
+    <string name="settings_invalid_download_folder_name">Folder naming pattern is containing invalid characters</string>
+    <string name="settings_download_folder_name_message">%s will be replaced to its corresponding value\n\n%s</string>
+    <string name="settings_download_folder">Download folder</string>
+    <string name="settings_download_archive">Save downloads as ZIP</string>
+    <string name="settings_download_archive_summary">Each new download is kept as a single .zip file instead of a folder of images. Galleries already downloaded keep the form they were saved in.</string>
+    <string name="settings_download_folder_removable">Removable Storage</string>
+    <string name="settings_download_folder_internal">Internal Storage</string>
+    <string name="settings_download_folder_available">%s available</string>
+    <string name="settings_download_folder_custom">Custom Location</string>
+    <string name="settings_download_folder_not_writable">This folder is not writable. Please select another folder.</string>
+    <string name="settings_cache_limit">Cache Limit</string>
+    <string name="settings_nomedia_title">Hide image from gallery</string>
+    <string name="settings_low_quality">Low quality images</string>
+    <string name="settings_low_quality_summary">Load low quality images to improve load speed and data usage</string>
+
+    <!-- SETTINGS/APP LOCK -->
+
+    <string name="settings_app_lock">App lock</string>
+    <string name="settings_app_lock_type">App lock type</string>
+
+    <!-- SETTINGS/NETWORKING -->
+    <string name="settings_networking">Networking</string>
+    <string name="settings_mirror_summary">Load images from mirrors</string>
+    <string name="settings_proxy_title">Proxy</string>
+    <string name="settings_max_concurrent_download">Concurrent Download</string>
+
+    <!-- SETTINGS/MISCELLANEOUS -->
+
+    <string name="settings_miscellaneous_title">Miscellaneous</string>
+    <string name="settings_tag_translation">Tag Language</string>
+    <string name="settings_tag_translation_message">Participate in translation on Github</string>
+    <string name="settings_security_mode_title">Enable security mode</string>
+    <string name="settings_security_mode_summary">Enable security mode to make the screen invisible on recent app window</string>
+    <string name="settings_dark_mode_title">Dark mode</string>
+    <string name="settings_dark_mode_system">System preference</string>
+    <string name="settings_dark_mode_on">On</string>
+    <string name="settings_dark_mode_off">Off</string>
+    <string name="settings_import_old_galleries">Import old galleries</string>
+    <string name="settings_user_id">User ID</string>
+    <string name="settings_oss">Open Source Notice</string>
+
+    <!-- MANAGE FAVORITES -->
+
+    <string name="settings_manage_favorites">Manage favorites</string>
+    <string name="settings_backup_title">Backup favorites</string>
+    <string name="settings_backup_failed">Upload Failed</string>
+    <string name="settings_backup_share">Share Backup</string>
+    <string name="settings_backup_file_created">Backup file created</string>
+    <string name="settings_restore_title">Restore favorites</string>
+    <string name="settings_restore_failed">Restore failed</string>
+    <string name="settings_restore_success">%1$d entries restored</string>
+
+    <!-- SETTINGS/APP LOCK ACTIVITY -->
+
+    <string name="settings_lock_none">None</string>
+    <string name="settings_lock_pattern">Pattern</string>
+    <string name="settings_lock_pin" translatable="false">PIN</string>
+    <string name="settings_lock_password">Password</string>
+    <string name="settings_lock_timeout">Auto-lock after</string>
+    <string name="settings_lock_timeout_immediately">Immediately</string>
+    <string name="settings_lock_timeout_1">1 minute</string>
+    <string name="settings_lock_timeout_5">5 minutes</string>
+    <string name="settings_lock_timeout_15">15 minutes</string>
+    <string name="settings_lock_timeout_30">30 minutes</string>
+    <string name="settings_lock_biometrics">Biometrics</string>
+    <string name="settings_lock_fingerprint">Fingerprint</string>
+    <string name="settings_lock_fingerprint_without_lock">Fingerprint can be only enabled if one of the other locks are enabled</string>
+    <string name="settings_lock_fingerprint_prompt">Hitomi Fingerprint Lock™</string>
+    <string name="settings_lock_enabled">Enabled</string>
+    <string name="settings_lock_confirm">Input same lock once more to confirm Lock</string>
+    <string name="settings_lock_remove_message">Do you want to remove lock?</string>
+    <string name="settings_lock_wrong_confirm">Lock is different from last one. Please try again.</string>
+
+    <!-- SETTINGS/DEFAULT QUERY DIALOG -->
+
+    <string name="default_query_moved_summary">Moved to the search screen</string>
+    <string name="default_query_moved_message">Tap the search bar to open it, then pick a language or open the filters from the bar at the bottom of the card.</string>
+    <string name="default_query_moved_screenshot_description">The language and filter controls at the bottom of the search card</string>
+    <string name="default_query_dialog_filter_BL">Filter BL</string>
+    <string name="default_query_dialog_filter_guro">Filter Guro</string>
+    <string name="default_query_dialog_filter_loli">I\'m not a pedophile</string>
+    <string name="default_query_dialog_language_selector_none">Any</string>
+    <string name="settings_mirror_title">Mirrors</string>
+
+    <!-- PROXY DIALOG -->
+    <string name="proxy_dialog_addr_hint">address</string>
+    <string name="proxy_dialog_port_hint">port</string>
+    <string name="proxy_dialog_username_hint">username</string>
+    <string name="proxy_dialog_password_hint">password</string>
+    <string name="proxy_dialog_error">Wrong value</string>
+
+    <!-- IMPORT OLD GALLERIES -->
+    <string name="import_old_galleries_folder_not_readable">This folder is not readable</string>
+    <string name="import_old_galleries_notification">Importing old galleries…</string>
+    <string name="import_old_galleries_notification_text" translatable="false">%1$d/%2$d</string>
+    <string name="import_old_galleries_notification_done">Importing completed</string>
+    <string name="settings_lock_fingerprint_prompt_subtitle">Ah Shit, Here we go again</string>
+
+    <string name="search_bar_edit_tag">Edit tag</string>
+    <string name="search_remove_query_item_description">Remove query item</string>
+    <string name="search_clear_query">Clear all tags</string>
+    <string name="search_language_more">%1$s +%2$d</string>
+    <string name="search_error_title">An Error occurred</string>
+    <string name="search_error_detail">Detail</string>
+    <string name="search_bar_close_tag_editor">Close tag editor</string>
+    <string name="search_filters_title">Search filters</string>
+    <string name="search_filters_back">Back to the query</string>
+    <string name="search_filters_action_count">Search filters, %d active</string>
+    <string name="search_history_title">Recent searches</string>
+    <string name="search_history_back">Back to the query</string>
+    <string name="search_history_empty">Searches you run show up here.</string>
+    <string name="search_history_remove">Remove from recent searches</string>
+    <string name="search_history_clear">Clear recent searches</string>
+    <string name="search_watchlist_title">Watchlist</string>
+    <string name="search_watchlist_back">Back to the query</string>
+    <string name="search_watchlist_empty">Searches you watch show up here. Hitomi checks them in the background and tells you what they turn up.</string>
+    <string name="search_watchlist_remove">Stop watching</string>
+    <string name="search_watchlist_check_now">Check now</string>
+    <plurals name="search_watchlist_new">
+        <item quantity="one">%d new gallery</item>
+        <item quantity="other">%d new galleries</item>
+    </plurals>
+    <string name="search_watchlist_unchecked">Not checked yet</string>
+    <string name="search_watchlist_checked">Checked %1$s</string>
+    <string name="search_watch_query">Watch this search</string>
+    <string name="search_unwatch_query">Stop watching this search</string>
+    <plurals name="watchlist_notification_title">
+        <item quantity="one">%d new gallery</item>
+        <item quantity="other">%d new galleries</item>
+    </plurals>
+    <string name="watchlist_notification_more">and %d more</string>
+    <string name="search_banned_tags_title">Banned tags</string>
+    <string name="search_banned_tags_remove">Unban tag</string>
+    <string name="tag_add_favorite">Add to favorite tags</string>
+    <string name="tag_remove_favorite">Remove from favorite tags</string>
+    <string name="tag_ban">Ban %1$s</string>
+    <string name="tag_unban">Unban %1$s</string>
+    <string name="gallery_open">Open in the reader</string>
+    <string name="gallery_download">Download</string>
+    <string name="gallery_read_later">Read later</string>
+    <string name="gallery_unmark_read_later">Unmark as read later</string>
+    <string name="gallery_download_progress" translatable="false">%1$d / %2$d</string>
+    <string name="gallery_cancel_download">Cancel download</string>
+    <string name="gallery_remove_download">Remove download</string>
+    <string name="gallery_saved">Saved</string>
+    <string name="gallery_download_missing">Files missing</string>
+    <string name="gallery_download_again">Download again</string>
+    <string name="gallery_remove_download_title">Remove download?</string>
+    <string name="gallery_remove_download_message">%1$s will be deleted from this device. It stays in your history, and you can download it again.</string>
+    <string name="gallery_remove_download_confirm">Remove</string>
+    <string name="gallery_remove_history">Remove from history</string>
+    <string name="gallery_remove_both">Remove both</string>
+    <string name="gallery_remove_both_title">Remove download and history?</string>
+    <string name="gallery_remove_both_message">%1$s will be deleted from this device and removed from your history.</string>
+    <string name="gallery_copy_id">Copy gallery ID</string>
+    <string name="gallery_copy_link">Copy link</string>
+    <string name="close">Close</string>
+    <string name="doujinshi">Doujinshi</string>
+    <string name="manga">Manga</string>
+    <string name="artist_cg">Artist CG</string>
+    <string name="game_cg">Game CG</string>
+    <string name="image_set">Image Set</string>
+    <string name="search_no_result_empty_term">Nothing at all matches this term.</string>
+    <string name="search_no_result_excluding_term">This term leaves out everything the rest of the search finds.</string>
+    <string name="search_no_result_remove_term">Remove this term</string>
+    <string name="search_no_result_no_overlap">Every term finds something on its own, but no gallery answers all of them at once.</string>
+    <string name="search_no_result_language">Nothing this search finds is in the languages you picked.</string>
+    <string name="search_no_result_edit_languages">Change languages</string>
+    <string name="search_no_result_required_tag">Your search filter requires this tag, and nothing this search finds carries it.</string>
+    <string name="search_no_result_banned_tag">Your search filter bans this tag, and everything this search finds carries it.</string>
+    <string name="search_no_result_filtered">Your search filter hides everything this search finds.</string>
+    <string name="search_no_result_edit_filters">Edit search filter</string>
+    <string name="main_page_load_failed">None of the galleries on this page could be loaded.</string>
+    <string name="history_empty">Galleries you open show up here.</string>
+    <string name="history_no_match">None of the galleries you have opened match this search.</string>
+    <string name="favorites_empty">Galleries you favorite show up here.</string>
+    <string name="favorites_no_match">None of your favorites match this search.</string>
+    <string name="downloads_empty">Galleries you download show up here.</string>
+    <string name="downloads_no_match">None of your downloads match this search.</string>
+</resources>
