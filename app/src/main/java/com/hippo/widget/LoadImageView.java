@@ -174,6 +174,20 @@ public class LoadImageView extends FixedAspectImageView implements Unikery<Image
         if (previous != null) previous.release();
     }
 
+    public boolean restorePreview() {
+        if (mImageLoaded && hasUsableImage()) {
+            // A window can stop drawing before the network fade reaches its last frame.
+            if (getDrawable() instanceof TransitionDrawable fade && fade.getNumberOfLayers() == 2) {
+                Drawable target = fade.getDrawable(1);
+                target.setAlpha(255);
+                setImageDrawable(target);
+            }
+            invalidate();
+            return true;
+        }
+        return !mFailed && mTaskId != Unikery.INVALID_ID && mConaco != null && mConaco.isLoading(this);
+    }
+
     private boolean hasUsableImage() {
         Drawable drawable = getImageDrawable();
         return mDisplayedImage != null && drawable != null

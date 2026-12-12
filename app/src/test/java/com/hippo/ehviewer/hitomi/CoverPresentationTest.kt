@@ -6,8 +6,10 @@ import android.content.Context
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.TransitionDrawable
 import android.os.Parcel
+import android.view.View
 import com.hippo.conaco.Conaco
 import com.hippo.ehviewer.EhApplication
+import com.hippo.ehviewer.R
 import com.hippo.ehviewer.client.EhCacheKeyFactory
 import com.hippo.ehviewer.client.data.GalleryPreview
 import com.hippo.ehviewer.client.data.LargePreviewSet
@@ -74,6 +76,66 @@ class CoverPresentationTest {
         fun detachForTest() { super.onDetachedFromWindow() }
         fun attachForTest() { super.onAttachedToWindow() }
     }
+    @Test fun previewRecoveryOnlyRequestsMissingIdleRows() {
+        val (view, drawable) = legacyCover()
+        assertTrue(view.restorePreview())
+        assertSame(drawable, view.drawable)
+        view.setImageDrawable(null)
+        assertFalse(view.restorePreview())
+        view.setTaskId(42)
+        val loader = Conaco.Builder<Image>().apply {
+            okHttpClient = okhttp3.OkHttpClient()
+            objectHelper = com.hippo.ehviewer.ImageBitmapHelper()
+            hasMemoryCache = true
+            memoryCacheMaxSize = 4096
+        }.build()
+        LoadImageView::class.java.getDeclaredField("mConaco").apply { isAccessible = true }.set(view, loader)
+        assertFalse(view.restorePreview()) // stale id without a registered request
+        val registry = Conaco::class.java.getDeclaredField("mRegister").apply { isAccessible = true }.get(loader)
+        val task = com.hippo.conaco.ConacoTask.Builder<Image>().setUnikery(view).setKey("preview").setId(42).build()
+        registry.javaClass.getDeclaredMethod("register", Int::class.javaPrimitiveType, task.javaClass)
+            .apply { isAccessible = true }.invoke(registry, 42, task)
+        assertTrue(view.restorePreview())
+        view.setTaskId(-1)
+        assertFalse(view.restorePreview())
+        view.onGetValue(Image.decode(ColorDrawable(0xffcc8899.toInt()))!!, Conaco.SOURCE_NETWORK)
+        assertTrue(view.drawable is TransitionDrawable)
+        assertTrue(view.restorePreview())
+        assertTrue(view.drawable is ColorDrawable)
+        assertEquals(255, view.drawable.alpha)
+    }
+
+    @Test fun gridHeightIsStableForMissingLandscapeAndPortraitCovers() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val card = activity.layoutInflater.inflate(R.layout.item_gallery_grid_new, null)
+        val image = card.findViewById<LoadImageViewNew>(R.id.thumb_new)
+        fun height(): Int {
+            card.measure(View.MeasureSpec.makeMeasureSpec(240, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            return card.measuredHeight
+        }
+        val initial = height()
+        assertTrue(initial > 240)
+        for ((w, h) in listOf(400 to 100, 100 to 400)) {
+            image.setImageDrawable(object : ColorDrawable() {
+                override fun getIntrinsicWidth() = w
+                override fun getIntrinsicHeight() = h
+            })
+            assertEquals(initial, height())
+        }
+    }
+
+    @Test fun galleryLayoutsHaveNoRatingWidgets() {
+        for (layout in listOf(R.layout.item_gallery_list, R.layout.item_gallery_list_new,
+            R.layout.item_gallery_list_thumb_height, R.layout.item_gallery_grid_new)) {
+            RuntimeEnvironment.getApplication().resources.getLayout(layout).use { xml ->
+                while (xml.next() != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+                    if (xml.eventType == org.xmlpull.v1.XmlPullParser.START_TAG) assertFalse(xml.name.contains("Rating"))
+                }
+            }
+        }
+    }
+
     private fun legacyCover(): Pair<LegacyCover, ColorDrawable> {
         val activity=Robolectric.buildActivity(Activity::class.java).setup().visible().get()
         val view=LegacyCover(activity);activity.setContentView(view)

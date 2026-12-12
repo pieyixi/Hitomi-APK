@@ -69,13 +69,7 @@
             android:textAllCaps="true"
             android:textColor="@android:color/white" />
 
-        <com.hippo.ehviewer.widget.SimpleRatingView
-            android:id="@+id/rating"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_above="@id/category"
-            android:layout_alignLeft="@id/title"
-            android:layout_marginBottom="4dp" />
+
 
         <TextView
             android:id="@+id/posted"

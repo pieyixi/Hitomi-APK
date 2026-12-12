@@ -44,8 +44,6 @@ import com.hippo.ehviewer.client.EhUtils;
 import com.hippo.ehviewer.client.data.GalleryInfo;
 import com.hippo.ehviewer.download.DownloadManager;
 import com.hippo.ehviewer.ui.scene.TransitionNameFactory;
-import com.hippo.ehviewer.widget.SimpleRatingView;
-import com.hippo.ehviewer.widget.TileThumbNew;
 import com.hippo.widget.LoadImageViewNew;
 import com.hippo.widget.recyclerview.AutoStaggeredGridLayoutManager;
 import com.hippo.lib.yorozuya.ViewUtils;
@@ -207,6 +205,8 @@ abstract class GalleryAdapterNew extends RecyclerView.Adapter<GalleryAdapterNew.
             ViewGroup.LayoutParams lp = holder.thumb.getLayoutParams();
             lp.width = mListThumbWidth;
             lp.height = mListThumbHeight;
+            holder.itemView.getLayoutParams().height = mListThumbHeight
+                    + holder.itemView.getPaddingTop() + holder.itemView.getPaddingBottom();
             holder.thumb.setLayoutParams(lp);
         }
 
@@ -233,20 +233,17 @@ abstract class GalleryAdapterNew extends RecyclerView.Adapter<GalleryAdapterNew.
         holder.boundGid = gi.pendingLoad ? -1 : gi.gid;
         holder.category.setVisibility(gi.pendingLoad ? View.INVISIBLE : View.VISIBLE);
         holder.thumb.setEnabled(!gi.pendingLoad);
+        holder.thumb.setBackgroundColor(0x0cffffff);
         if (gi.thumb == null) holder.thumb.unload();
         switch (mType) {
             default:
             case TYPE_LIST: {
                 if (!gi.pendingLoad) holder.thumb.load(EhCacheKeyFactory.getThumbKey(gi.gid), gi.thumb);
-                if (gi.pendingLoad) holder.title.setText(R.string.gallery_card_loading);
+                holder.title.setBackgroundResource(gi.pendingLoad ? R.drawable.gallery_loading_line : 0);
+                holder.title.setContentDescription(gi.pendingLoad ? holder.title.getContext().getString(R.string.gallery_card_loading) : null);
+                if (gi.pendingLoad) holder.title.setText(null);
                 else holder.title.setText(EhUtils.getSuitableTitle(gi));
                 holder.uploader.setText(gi.uploader);
-                if(!Settings.getShowGalleryRating()){
-                    holder.rating.setVisibility(View.INVISIBLE);
-                }else {
-                    holder.rating.setRating(gi.rating);
-                }
-
                 TextView category = holder.category;
                 String newCategoryText = EhUtils.getCategory(gi.category);
                 if (!newCategoryText.equals(category.getText().toString())) {
@@ -284,12 +281,11 @@ abstract class GalleryAdapterNew extends RecyclerView.Adapter<GalleryAdapterNew.
                     holder.simpleLanguage.setText(xyz.quaver.pupil.bridge.PupilData.languageLabel(gi.simpleLanguage));
                     holder.simpleLanguage.setVisibility(View.VISIBLE);
                 }
-                holder.favourite.setVisibility((mShowFavourite && gi.favoriteSlot >= -1 && gi.favoriteSlot <= 10) ? View.VISIBLE : View.GONE);
+                holder.favourite.setVisibility((!gi.pendingLoad && mShowFavourite && gi.favoriteSlot >= -1 && gi.favoriteSlot <= 10) ? View.VISIBLE : View.GONE);
                 holder.downloaded.setVisibility(!gi.pendingLoad && mDownloadManager.containDownloadInfo(gi.gid) ? View.VISIBLE : View.GONE);
                 break;
             }
             case TYPE_GRID: {
-                ((TileThumbNew) holder.thumb).setThumbSize(gi.thumbWidth, gi.thumbHeight);
                 holder.thumb.load(EhCacheKeyFactory.getThumbKey(gi.gid), gi.thumb);
                 View category = holder.category;
                 Drawable drawable = category.getBackground();
@@ -327,7 +323,6 @@ abstract class GalleryAdapterNew extends RecyclerView.Adapter<GalleryAdapterNew.
         public final LoadImageViewNew thumb;
         public TextView title;
         public final TextView uploader;
-        public final SimpleRatingView rating;
         public final TextView category;
         public final TextView posted;
         public final TextView pages;
@@ -340,7 +335,6 @@ abstract class GalleryAdapterNew extends RecyclerView.Adapter<GalleryAdapterNew.
             thumb = itemView.findViewById(R.id.thumb_new);
             title = itemView.findViewById(R.id.title);
             uploader = itemView.findViewById(R.id.uploader);
-            rating = itemView.findViewById(R.id.rating);
             category = itemView.findViewById(R.id.category);
             posted = itemView.findViewById(R.id.posted);
             pages = itemView.findViewById(R.id.pages);

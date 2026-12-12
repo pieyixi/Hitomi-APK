@@ -64,7 +64,6 @@ import com.hippo.ehviewer.ui.scene.EhCallback;
 import com.hippo.ehviewer.ui.scene.ToolbarScene;
 import com.hippo.ehviewer.ui.scene.TransitionNameFactory;
 import com.hippo.ehviewer.ui.scene.gallery.detail.GalleryDetailScene;
-import com.hippo.ehviewer.widget.SimpleRatingView;
 import com.hippo.ripple.Ripple;
 import com.hippo.scene.Announcer;
 import com.hippo.scene.SceneFragment;
@@ -316,7 +315,6 @@ public class HistoryScene extends ToolbarScene
         public final LoadImageView thumb;
         public final TextView title;
         public final TextView uploader;
-        public final SimpleRatingView rating;
         public final TextView category;
         public final TextView posted;
         public final TextView simpleLanguage;
@@ -328,7 +326,6 @@ public class HistoryScene extends ToolbarScene
             thumb = (LoadImageView) itemView.findViewById(R.id.thumb);
             title = (TextView) itemView.findViewById(R.id.title);
             uploader = (TextView) itemView.findViewById(R.id.uploader);
-            rating = (SimpleRatingView) itemView.findViewById(R.id.rating);
             category = (TextView) itemView.findViewById(R.id.category);
             posted = (TextView) itemView.findViewById(R.id.posted);
             simpleLanguage = (TextView) itemView.findViewById(R.id.simple_language);
@@ -392,7 +389,6 @@ public class HistoryScene extends ToolbarScene
             holder.thumb.load(EhCacheKeyFactory.getThumbKey(gi.gid), gi.thumb);
             holder.title.setText(EhUtils.getSuitableTitle(gi));
             holder.uploader.setText(gi.uploader);
-            holder.rating.setRating(gi.rating);
             TextView category = holder.category;
             String newCategoryText = EhUtils.getCategory(gi.category);
             if (!newCategoryText.equals(category.getText())) {

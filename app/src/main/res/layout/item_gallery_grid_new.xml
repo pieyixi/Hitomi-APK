@@ -28,6 +28,7 @@
         android:id="@+id/thumb_new"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        app:aspect="0.667"
         android:scaleType="centerCrop"
         android:foreground="@drawable/tile_background"
         app:retryType="none"/>

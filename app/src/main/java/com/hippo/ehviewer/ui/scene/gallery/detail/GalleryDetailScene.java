@@ -656,6 +656,11 @@ public class GalleryDetailScene extends BaseScene implements View.OnClickListene
 
         mPreviews = ViewUtils.$$(belowHeader, R.id.previews);
         mGridLayout = (SimpleGridAutoSpanLayout) ViewUtils.$$(mPreviews, R.id.grid_layout);
+        mGridLayout.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+            if (r - l != oldR - oldL && r > l && v == mGridLayout && mGalleryDetail != null) {
+                bindPreviews(mGalleryDetail);
+            }
+        });
         mPreviewText = (TextView) ViewUtils.$$(mPreviews, R.id.preview_text);
         Ripple.addRipple(mPreviews, isDarkTheme);
         mPreviews.setOnClickListener(this);
@@ -1211,26 +1216,36 @@ public class GalleryDetailScene extends BaseScene implements View.OnClickListene
     private void bindPreviews(GalleryDetail gd) {
         if (mGridLayout == null || mPreviewText == null) return;
         final SimpleGridAutoSpanLayout grid = mGridLayout;
-        final PreviewSet previews = gd.previewSet;
         if (previewGalleryId != gd.gid) {
             clearPreviewItems(grid, 0);
             boundPreviewSet = null;
             previewGalleryId = gd.gid;
         }
-        if ((previews == null || previews.size() == 0) && boundPreviewSet != null && gd.pages > 0) {
-            return; // A refresh without preview data must not erase a usable grid.
-        }
+        final PreviewSet previews = (gd.previewSet == null || gd.previewSet.size() == 0)
+                ? boundPreviewSet : gd.previewSet;
         previewHandler.removeCallbacksAndMessages(null);
         final int generation = ++previewGeneration;
-        final int count = previews == null ? 0 : previews.size();
+        int columnSize = getResources().getDimensionPixelOffset(Settings.getThumbSizeResId());
+        grid.setColumnSize(columnSize);
+        grid.setStrategy(SimpleGridAutoSpanLayout.STRATEGY_SUITABLE_SIZE);
+        int width = grid.getWidth() - grid.getPaddingLeft() - grid.getPaddingRight();
+        if (width <= 0) return; // The layout listener will bind with the measured width.
+        int columns = SimpleGridAutoSpanLayout.getSpanCountForSuitableSize(width, columnSize);
+        int available = previews == null ? 0 : previews.size();
+        final int count = available < columns ? available : available - available % columns;
         if (previews != boundPreviewSet) boundPreviewCount = 0;
         boundPreviewSet = previews;
-        final int start = boundPreviewCount;
+        final int start = Math.min(count, Math.min(boundPreviewCount, grid.getChildCount()));
+        boundPreviewCount = start;
+        // A bound row may have lost its drawable or request while reading.
+        for (int i = 0; i < start; i++) {
+            LoadImageView image = grid.getChildAt(i).findViewById(R.id.image);
+            if (!image.restorePreview()) previews.load(image, gd.gid, i);
+        }
         clearPreviewItems(grid, count);
-        grid.setColumnSize(requireContext().getResources().getDimensionPixelOffset(Settings.getThumbSizeResId()));
-        grid.setStrategy(SimpleGridAutoSpanLayout.STRATEGY_SUITABLE_SIZE);
         mPreviewText.setText(count == 0 ? R.string.no_previews
-                : gd.previewPages <= 1 ? R.string.no_more_previews : R.string.more_previews);
+                : count < available || count < gd.pages || gd.previewPages > 1
+                ? R.string.more_previews : R.string.no_more_previews);
         if (start >= count) return;
 
         final LayoutInflater inflater = getLayoutInflater2();
@@ -1238,7 +1253,7 @@ public class GalleryDetailScene extends BaseScene implements View.OnClickListene
             int next = start;
             @Override public void run() {
                 if (generation != previewGeneration || mGridLayout != grid || !isAdded()) return;
-                int end = Math.min(count, next + 6);
+                int end = Math.min(count, next + columns * Math.max(1, 6 / columns));
                 for (; next < end; next++) {
                     View item = grid.getChildAt(next);
                     if (item == null) {

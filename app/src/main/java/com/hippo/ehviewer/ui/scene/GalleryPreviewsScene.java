@@ -254,6 +254,21 @@ public class GalleryPreviewsScene extends ToolbarScene implements EasyRecyclerVi
         return true;
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (mRecyclerView == null || mHelper == null || mGalleryInfo == null) return;
+        for (int i = 0; i < mRecyclerView.getChildCount(); i++) {
+            View row = mRecyclerView.getChildAt(i);
+            int position = mRecyclerView.getChildAdapterPosition(row);
+            if (position == RecyclerView.NO_POSITION || position >= mHelper.size()) continue;
+            LoadImageView image = row.findViewById(R.id.image);
+            if (image == null || image.restorePreview()) continue;
+            GalleryPreview preview = mHelper.getDataAtEx(position);
+            if (preview != null) preview.load(image, mGalleryInfo.gid);
+        }
+    }
+
     private class GalleryPreviewHolder extends RecyclerView.ViewHolder {
 
         public LoadImageView image;
