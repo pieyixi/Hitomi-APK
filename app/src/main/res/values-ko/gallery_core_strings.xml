@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_hint">갤러리 검색</string>
+    <string name="settings_galleries_per_page">한 번에 로드할 갤러리 수</string>
+    <string name="settings_simplified_search_title">간단 검색</string>
+    <string name="settings_simplified_search_summary">예전 검색창처럼 검색어 전체를 한 줄 텍스트로 입력합니다</string>
+    <string name="settings_search_title">검색 설정</string>
+    <string name="warning">경고</string>
+    <string name="default_query_dialog_language_selector_none">미선택</string>
+    <string name="main_menu_sort_random">무작위</string>
+    <string name="unable_to_connect">hitomi.la에 연결할 수 없습니다</string>
+    <string name="main_open_gallery_by_id">갤러리 번호로 열기</string>
+    <string name="reader_loading">로딩중</string>
+    <string name="main_menu_sort">정렬</string>
+    <string name="search_favorite_artists">즐겨찾기 작가</string>
+    <string name="search_read_later">나중에 읽기</string>
+    <string name="main_menu_sort_date_added">추가일</string>
+    <string name="main_menu_sort_date_published">발매일</string>
+    <string name="main_menu_sort_popular_today">인기순 (오늘)</string>
+    <string name="main_menu_sort_popular_week">인기순 (이번 주)</string>
+    <string name="main_menu_sort_popular_month">인기순 (이번 달)</string>
+    <string name="main_menu_sort_popular_year">인기순 (이번 해)</string>
+    <string name="search_remove_query_item_description">검색어 항목 삭제</string>
+    <string name="search_clear_query">모든 태그 지우기</string>
+    <string name="search_banned_tags_title">차단 태그</string>
+    <string name="search_banned_tags_remove">태그 차단 해제</string>
+    <string name="search_language_more">%1$s 외 %2$d개</string>
+    <string name="search_filters_title">검색 필터</string>
+    <string name="search_filters_back">검색어로 돌아가기</string>
+    <string name="search_filters_action_count">검색 필터, %d개 적용됨</string>
+    <string name="search_history_title">최근 검색</string>
+    <string name="search_history_back">검색어로 돌아가기</string>
+    <string name="search_history_empty">검색한 내용이 여기에 표시됩니다.</string>
+    <string name="search_history_remove">최근 검색에서 삭제</string>
+    <string name="search_history_clear">최근 검색 모두 삭제</string>
+    <string name="tag_add_favorite">즐겨찾기 태그에 추가</string>
+    <string name="tag_remove_favorite">즐겨찾기 태그에서 삭제</string>
+    <string name="tag_ban">%1$s 차단</string>
+    <string name="tag_unban">%1$s 차단 해제</string>
+</resources>

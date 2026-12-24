@@ -51,7 +51,7 @@
 
         </FrameLayout>
 
-        <com.hippo.widget.ProgressView
+        <app.hitomi.core.widget.ProgressView
             android:id="@+id/tag_list_view_progress"
             style="@style/ProgressView"
             android:layout_width="wrap_content"

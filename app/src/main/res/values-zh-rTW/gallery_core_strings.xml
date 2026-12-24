@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="warning">警告</string>
+    <string name="unable_to_connect">沒法與hitomi.la建立連線</string>
+    <string name="main_menu_sort">排序</string>
+    <string name="main_open_gallery_by_id">以ID開啟相簿</string>
+    <string name="search_hint">搜尋相簿</string>
+    <string name="search_favorite_artists">收藏的作者</string>
+    <string name="search_read_later">稍後閱讀</string>
+    <string name="reader_loading">加載中</string>
+    <string name="settings_search_title">搜尋設定</string>
+    <string name="settings_galleries_per_page">每頁展示相簿數量</string>
+    <string name="settings_simplified_search_title">簡易搜尋</string>
+    <string name="settings_simplified_search_summary">像以前的搜尋列那樣，用純文字輸入整條查詢</string>
+    <string name="default_query_dialog_language_selector_none">任何的</string>
+    <string name="search_remove_query_item_description">移除查詢項目</string>
+    <string name="search_clear_query">清除所有標籤</string>
+    <string name="search_banned_tags_title">封鎖標籤</string>
+    <string name="search_banned_tags_remove">解除封鎖標籤</string>
+    <string name="main_menu_sort_date_added">加入日期</string>
+    <string name="main_menu_sort_date_published">發布日期</string>
+    <string name="main_menu_sort_popular_today">熱門：今日</string>
+    <string name="main_menu_sort_popular_week">熱門：本週</string>
+    <string name="main_menu_sort_popular_month">熱門：本月</string>
+    <string name="main_menu_sort_popular_year">熱門：今年</string>
+    <string name="main_menu_sort_random">隨機</string>
+    <string name="search_language_more">%1$s 等 %2$d 個</string>
+    <string name="search_filters_title">搜尋篩選</string>
+    <string name="search_filters_back">返回查詢</string>
+    <string name="search_filters_action_count">搜尋篩選，已套用 %d 個</string>
+    <string name="search_history_title">最近搜尋</string>
+    <string name="search_history_back">返回查詢</string>
+    <string name="search_history_empty">您搜尋過的內容會顯示在這裡。</string>
+    <string name="search_history_remove">從最近搜尋中移除</string>
+    <string name="search_history_clear">清除所有最近搜尋</string>
+    <string name="tag_add_favorite">加入收藏的標籤</string>
+    <string name="tag_remove_favorite">從收藏的標籤移除</string>
+    <string name="tag_ban">封鎖 %1$s</string>
+    <string name="tag_unban">解除封鎖 %1$s</string>
+    <string name="search_tag_input_hint">輸入標籤</string>
+</resources>

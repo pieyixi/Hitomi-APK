@@ -21,12 +21,12 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <com.hippo.widget.ContentLayout
+    <app.hitomi.core.widget.ContentLayout
         android:id="@+id/content_layout"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <com.hippo.ehviewer.widget.SearchBar
+    <app.hitomi.widget.SearchBar
         android:id="@+id/search_bar"
         style="@style/CardView.Normal"
         android:layout_width="match_parent"
@@ -35,7 +35,7 @@
         android:layout_marginTop="@dimen/gallery_search_bar_margin_v"
         android:layout_marginRight="@dimen/gallery_search_bar_margin_h" />
 
-    <com.hippo.widget.FabLayout xmlns:app="http://schemas.android.com/apk/res-auto"
+    <app.hitomi.core.widget.FabLayout xmlns:app="http://schemas.android.com/apk/res-auto"
         android:id="@+id/fab_layout"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -117,5 +117,5 @@
             android:layout_height="wrap_content"
             app:backgroundTint="?attr/widgetColorThemePrimary" />
 
-    </com.hippo.widget.FabLayout>
+    </app.hitomi.core.widget.FabLayout>
 </FrameLayout>

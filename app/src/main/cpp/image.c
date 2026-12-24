@@ -104,7 +104,7 @@ bool copyPixels(const void *src, int src_w, int src_h, int src_x, int src_y,
 }
 
 JNIEXPORT void JNICALL
-Java_com_hippo_lib_image_ImageKt_nativeTexImage(JNIEnv *env, jclass clazz, jobject bitmap, jboolean init,
+Java_app_hitomi_core_lib_image_ImageKt_nativeTexImage(JNIEnv *env, jclass clazz, jobject bitmap, jboolean init,
                                           jint offset_x, jint offset_y, jint width, jint height) {
     if (width * height > IMAGE_TILE_MAX_SIZE)
         return;
@@ -124,7 +124,7 @@ Java_com_hippo_lib_image_ImageKt_nativeTexImage(JNIEnv *env, jclass clazz, jobje
 }
 
 JNIEXPORT void JNICALL
-Java_com_hippo_lib_image_Image_nativeRender(JNIEnv *env, jclass clazz, jobject srcBitmap, jint src_x,
+Java_app_hitomi_core_lib_image_Image_nativeRender(JNIEnv *env, jclass clazz, jobject srcBitmap, jint src_x,
                                             jint src_y, jobject dst, jint dst_x, jint dst_y, jint width,
                                             jint height) {
     AndroidBitmapInfo dstInfo;
@@ -147,7 +147,7 @@ Java_com_hippo_lib_image_Image_nativeRender(JNIEnv *env, jclass clazz, jobject s
 }
 
 JNIEXPORT void JNICALL
-Java_com_hippo_lib_image_Image_nativeTexImage(JNIEnv *env, jclass clazz, jobject bitmap, jboolean init,
+Java_app_hitomi_core_lib_image_Image_nativeTexImage(JNIEnv *env, jclass clazz, jobject bitmap, jboolean init,
                                               jint offset_x, jint offset_y, jint width, jint height) {
     if (width * height > IMAGE_TILE_MAX_SIZE)
         return;

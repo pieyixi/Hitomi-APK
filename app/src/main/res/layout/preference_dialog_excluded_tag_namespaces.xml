@@ -15,7 +15,7 @@
   ~ limitations under the License.
   -->
 
-<com.hippo.widget.IndicatingScrollView
+<app.hitomi.core.widget.IndicatingScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     style="@style/Indicating"
@@ -119,4 +119,4 @@
 
         </TableRow>
     </TableLayout>
-</com.hippo.widget.IndicatingScrollView>
+</app.hitomi.core.widget.IndicatingScrollView>

@@ -23,25 +23,25 @@
 
 #include <stdbool.h>
 
-#include "com_hippo_lib_image_Image.h"
+#include "app_hitomi_core_lib_image_Image.h"
 #include "config.h"
 #include "input_stream.h"
 
-#define IMAGE_FORMAT_UNKNOWN com_hippo_lib_image_Image_FORMAT_UNKNOWN
+#define IMAGE_FORMAT_UNKNOWN app_hitomi_core_lib_image_Image_FORMAT_UNKNOWN
 #ifdef IMAGE_SUPPORT_PLAIN
-#define IMAGE_FORMAT_PLAIN  com_hippo_lib_image_Image_FORMAT_PLAIN
+#define IMAGE_FORMAT_PLAIN  app_hitomi_core_lib_image_Image_FORMAT_PLAIN
 #endif
 #ifdef IMAGE_SUPPORT_JPEG
-#define IMAGE_FORMAT_JPEG com_hippo_lib_image_Image_FORMAT_JPEG
+#define IMAGE_FORMAT_JPEG app_hitomi_core_lib_image_Image_FORMAT_JPEG
 #endif
 #ifdef IMAGE_SUPPORT_PNG
-#define IMAGE_FORMAT_PNG com_hippo_lib_image_Image_FORMAT_PNG
+#define IMAGE_FORMAT_PNG app_hitomi_core_lib_image_Image_FORMAT_PNG
 #endif
 #ifdef IMAGE_SUPPORT_GIF
-#define IMAGE_FORMAT_GIF com_hippo_lib_image_Image_FORMAT_GIF
+#define IMAGE_FORMAT_GIF app_hitomi_core_lib_image_Image_FORMAT_GIF
 #endif
 #ifdef IMAGE_SUPPORT_WEBP
-#define IMAGE_FORMAT_WEBP com_hippo_lib_image_Image_FORMAT_WEBP
+#define IMAGE_FORMAT_WEBP app_hitomi_core_lib_image_Image_FORMAT_WEBP
 #endif
 
 #define IMAGE_MAX_SUPPORTED_FORMAT_COUNT 4

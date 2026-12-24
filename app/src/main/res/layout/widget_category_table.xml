@@ -18,7 +18,7 @@
     xmlns:android="http://schemas.android.com/apk/res/android" >
 
     <TableRow>
-        <com.hippo.widget.CheckTextView
+        <app.hitomi.core.widget.CheckTextView
             style="@style/CategoryText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -29,7 +29,7 @@
             android:textColor="@android:color/white"
             android:text="@string/doujinshi" />
 
-        <com.hippo.widget.CheckTextView
+        <app.hitomi.core.widget.CheckTextView
             style="@style/CategoryText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -42,7 +42,7 @@
     </TableRow>
 
     <TableRow>
-        <com.hippo.widget.CheckTextView
+        <app.hitomi.core.widget.CheckTextView
             style="@style/CategoryText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -54,7 +54,7 @@
             android:textColor="@android:color/white"
             android:text="@string/artist_cg" />
 
-        <com.hippo.widget.CheckTextView
+        <app.hitomi.core.widget.CheckTextView
             style="@style/CategoryText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -68,7 +68,7 @@
     </TableRow>
 
     <TableRow>
-        <com.hippo.widget.CheckTextView
+        <app.hitomi.core.widget.CheckTextView
             style="@style/CategoryText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -80,7 +80,7 @@
             android:textColor="@android:color/white"
             android:text="@string/western" />
 
-        <com.hippo.widget.CheckTextView
+        <app.hitomi.core.widget.CheckTextView
             style="@style/CategoryText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -94,7 +94,7 @@
     </TableRow>
 
     <TableRow>
-        <com.hippo.widget.CheckTextView
+        <app.hitomi.core.widget.CheckTextView
             style="@style/CategoryText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -106,7 +106,7 @@
             android:textColor="@android:color/white"
             android:text="@string/image_set" />
 
-        <com.hippo.widget.CheckTextView
+        <app.hitomi.core.widget.CheckTextView
             style="@style/CategoryText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -120,7 +120,7 @@
     </TableRow>
 
     <TableRow>
-        <com.hippo.widget.CheckTextView
+        <app.hitomi.core.widget.CheckTextView
             style="@style/CategoryText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -131,7 +131,7 @@
             android:textColor="@android:color/white"
             android:text="@string/asian_porn" />
 
-        <com.hippo.widget.CheckTextView
+        <app.hitomi.core.widget.CheckTextView
             style="@style/CategoryText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"

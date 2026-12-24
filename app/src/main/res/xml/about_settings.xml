@@ -29,14 +29,14 @@
         app:allowDividerAbove="true" />
 
 
-    <com.hippo.preference.ActivityPreference
+    <app.hitomi.core.preference.ActivityPreference
         android:key="license"
         android:summary="@string/settings_about_license_summary"
         android:title="@string/settings_about_license"
-        app:activity="com.hippo.ehviewer.ui.LicenseActivity"
+        app:activity="app.hitomi.ui.LicenseActivity"
         app:allowDividerAbove="true" />
 
-    <com.hippo.ehviewer.preference.VersionPreference
+    <app.hitomi.preference.VersionPreference
         android:key="version"
         android:widgetLayout="@layout/preference_widget_release_check"
         app:allowDividerAbove="true" />

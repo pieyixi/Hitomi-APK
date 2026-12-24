@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="warning">注意</string>
+    <string name="unable_to_connect">hitomi.laに接続できません</string>
+    <string name="main_menu_sort">並び替え</string>
+    <string name="main_menu_sort_date_added">新しい順</string>
+    <string name="main_menu_sort_date_published">新しい順（発売日）</string>
+    <string name="main_menu_sort_popular_today">人気順（日間）</string>
+    <string name="main_menu_sort_popular_week">人気順（週間）</string>
+    <string name="main_menu_sort_popular_month">人気順（月間）</string>
+    <string name="main_menu_sort_popular_year">人気順（年間）</string>
+    <string name="main_menu_sort_random">ランダム</string>
+    <string name="main_open_gallery_by_id">IDで作品を開く</string>
+    <string name="search_hint">作品を検索</string>
+    <string name="search_favorite_artists">お気に入りの作家</string>
+    <string name="search_read_later">あとで読む</string>
+    <string name="reader_loading">読込中</string>
+    <string name="settings_search_title">検索設定</string>
+    <string name="settings_galleries_per_page">一度に読み込む作品数</string>
+    <string name="settings_simplified_search_title">シンプル検索</string>
+    <string name="settings_simplified_search_summary">以前の検索バーのように、検索語句全体を一行のテキストで入力します</string>
+    <string name="default_query_dialog_language_selector_none">非選択</string>
+    <string name="search_remove_query_item_description">検索語句の項目を削除</string>
+    <string name="search_clear_query">すべてのタグを消去</string>
+    <string name="search_banned_tags_title">ブロックタグ</string>
+    <string name="search_banned_tags_remove">タグのブロックを解除</string>
+    <string name="search_language_more">%1$s 他%2$d件</string>
+    <string name="search_filters_title">検索フィルター</string>
+    <string name="search_filters_back">検索語句に戻る</string>
+    <string name="search_filters_action_count">検索フィルター、%d件が有効</string>
+    <string name="search_history_title">最近の検索</string>
+    <string name="search_history_back">検索語句に戻る</string>
+    <string name="search_history_empty">検索した語句がここに表示されます。</string>
+    <string name="search_history_remove">最近の検索から削除</string>
+    <string name="search_history_clear">最近の検索をすべて削除</string>
+    <string name="tag_add_favorite">お気に入りのタグに追加</string>
+    <string name="tag_remove_favorite">お気に入りのタグから削除</string>
+    <string name="tag_ban">%1$s をブロック</string>
+    <string name="tag_unban">%1$s のブロックを解除</string>
+    <string name="search_tag_input_hint">タグを入力</string>
+</resources>

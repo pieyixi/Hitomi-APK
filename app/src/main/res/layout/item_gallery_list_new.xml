@@ -26,7 +26,7 @@
         android:layout_height="wrap_content">
 
 
-        <com.hippo.ehviewer.widget.FixedThumbNew
+        <app.hitomi.widget.FixedThumbNew
             android:id="@+id/thumb_new"
             android:layout_width="@dimen/gallery_list_thumb_width"
             android:layout_height="@dimen/gallery_list_thumb_height"

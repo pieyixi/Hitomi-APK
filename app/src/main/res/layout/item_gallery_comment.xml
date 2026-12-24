@@ -35,7 +35,7 @@
         android:layout_height="wrap_content"
         android:layout_alignParentRight="true"/>
 
-    <com.hippo.widget.LinkifyTextView
+    <app.hitomi.core.widget.LinkifyTextView
         android:id="@+id/comment"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

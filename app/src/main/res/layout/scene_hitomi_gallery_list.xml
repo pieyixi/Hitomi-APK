@@ -22,20 +22,20 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <com.hippo.widget.ContentLayout
+    <app.hitomi.core.widget.ContentLayout
         android:id="@+id/content_layout"
         android:layout_width="match_parent"
         android:layout_height="match_parent"/>
 
     <!-- Geometry only: no invisible EditText, suggestions or legacy search tree. -->
-    <com.hippo.ehviewer.widget.SearchScrollAnchor
+    <app.hitomi.widget.SearchScrollAnchor
         android:id="@+id/search_bar"
         android:layout_width="match_parent"
         android:layout_height="64dp"
         android:visibility="invisible"
         android:importantForAccessibility="no" />
 
-    <com.hippo.widget.FabLayout
+    <app.hitomi.core.widget.FabLayout
         xmlns:app="http://schemas.android.com/apk/res-auto"
         android:id="@+id/fab_layout"
         android:layout_width="match_parent"
@@ -80,9 +80,9 @@
             app:backgroundTint="?attr/widgetColorThemePrimary"
             style="@style/Widget.Design.FloatingActionButton"/>
 
-    </com.hippo.widget.FabLayout>
+    </app.hitomi.core.widget.FabLayout>
 
-    <com.hippo.widget.FabLayout
+    <app.hitomi.core.widget.FabLayout
         xmlns:app="http://schemas.android.com/apk/res-auto"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -100,5 +100,5 @@
             android:scaleY="0"
             style="@style/Widget.Design.FloatingActionButton"/>
 
-    </com.hippo.widget.FabLayout>
+    </app.hitomi.core.widget.FabLayout>
 </FrameLayout>

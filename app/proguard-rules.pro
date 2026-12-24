@@ -1,34 +1,18 @@
-# Add project specific ProGuard rules here.
-# By default, the flags in this file are appended to flags specified
-# in E:\Android\android-sdk/tools/proguard/proguard-android.txt
-# You can edit the include path and order by changing the proguardFiles
-# directive in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
-
-# Add any project specific keep options here:
-
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Project specific ProGuard / R8 rules for Hitomi.
 
 # Scene navigation instantiates destinations by name and no-arg constructor.
--keep,allowoptimization class * extends com.hippo.scene.SceneFragment { public <init>(); }
+-keep,allowoptimization class * extends app.hitomi.core.scene.SceneFragment { public <init>(); }
 
 # Settings headers refer to their fragments by class name in XML.
--keep,allowoptimization class com.hippo.ehviewer.ui.fragment.** extends androidx.preference.PreferenceFragmentCompat {
+-keep,allowoptimization class app.hitomi.ui.fragment.** extends androidx.preference.PreferenceFragmentCompat {
     public <init>();
 }
 
 # greenDAO looks up TABLENAME and the generated nested Properties by reflection.
--keep,allowoptimization class com.hippo.ehviewer.dao.** extends org.greenrobot.greendao.AbstractDao {
+-keep,allowoptimization class app.hitomi.dao.** extends org.greenrobot.greendao.AbstractDao {
     public static final java.lang.String TABLENAME;
 }
--keep,allowoptimization class com.hippo.ehviewer.dao.**$Properties {
+-keep,allowoptimization class app.hitomi.dao.**$Properties {
     public static org.greenrobot.greendao.Property *;
 }
 
@@ -37,7 +21,7 @@
 -keep,allowoptimization class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
 
 # libimage constructs the image wrapper through JNI.
--keep,allowoptimization class com.hippo.lib.image.Image1 { <init>(long,int,int,int); }
+-keep,allowoptimization class app.hitomi.core.lib.image.Image1 { <init>(long,int,int,int); }
 
 # liba7zip-extract-lite looks up its Java archive classes and stream helpers
 # by name, including wrappers that are instantiated only from native code.

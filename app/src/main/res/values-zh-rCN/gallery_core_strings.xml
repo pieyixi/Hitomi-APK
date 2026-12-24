@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="warning">警告</string>
+    <string name="unable_to_connect">无法连接到 hitomi.la</string>
+    <string name="main_menu_sort">排序</string>
+    <string name="main_menu_sort_date_added">添加日期</string>
+    <string name="main_menu_sort_date_published">发布日期</string>
+    <string name="main_menu_sort_oldest_first">最旧在前</string>
+    <string name="main_menu_sort_newest_first">最新在前</string>
+    <string name="main_menu_sort_popular_today">热门：今日</string>
+    <string name="main_menu_sort_popular_week">热门：本周</string>
+    <string name="main_menu_sort_popular_month">热门：本月</string>
+    <string name="main_menu_sort_popular_year">热门：今年</string>
+    <string name="main_menu_sort_random">随机</string>
+    <string name="main_open_gallery_by_id">按 ID 打开画廊</string>
+    <string name="search_hint">搜索画廊</string>
+    <string name="search_favorite_artists">收藏的作者</string>
+    <string name="search_read_later">稍后阅读</string>
+    <string name="reader_loading">加载中</string>
+    <string name="settings_search_title">搜索设置</string>
+    <string name="settings_galleries_per_page">每页画廊数量</string>
+    <string name="settings_simplified_search_title">简易搜索</string>
+    <string name="settings_simplified_search_summary">像以前的搜索栏那样，用纯文本输入整条查询</string>
+    <string name="default_query_dialog_language_selector_none">任意</string>
+    <string name="search_remove_query_item_description">移除查询项</string>
+    <string name="search_clear_query">清除所有标签</string>
+    <string name="search_language_more">%1$s 等 %2$d 个</string>
+    <string name="search_filters_title">搜索筛选</string>
+    <string name="search_filters_back">返回查询</string>
+    <string name="search_filters_action_count">搜索筛选，已启用 %d 个</string>
+    <string name="search_history_title">最近搜索</string>
+    <string name="search_history_back">返回查询</string>
+    <string name="search_history_empty">你搜索过的内容会显示在这里。</string>
+    <string name="search_history_remove">从最近搜索中移除</string>
+    <string name="search_history_clear">清除最近搜索</string>
+    <string name="search_banned_tags_title">屏蔽的标签</string>
+    <string name="search_banned_tags_remove">取消屏蔽标签</string>
+    <string name="tag_add_favorite">添加到收藏的标签</string>
+    <string name="tag_remove_favorite">从收藏的标签中移除</string>
+    <string name="tag_ban">屏蔽 %1$s</string>
+    <string name="tag_unban">取消屏蔽 %1$s</string>
+    <string name="search_tag_input_hint">输入标签</string>
+</resources>

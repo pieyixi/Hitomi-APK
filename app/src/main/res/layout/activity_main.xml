@@ -14,27 +14,27 @@
   ~ limitations under the License.
   -->
 
-<com.hippo.widget.SafeCoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<app.hitomi.core.widget.SafeCoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <com.hippo.ehviewer.widget.EhDrawerLayout
+    <app.hitomi.widget.EhDrawerLayout
         android:id="@+id/draw_view"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:fitsSystemWindows="true">
 
-        <com.hippo.ehviewer.widget.EhStageLayout
+        <app.hitomi.widget.EhStageLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent">
             <androidx.fragment.app.FragmentContainerView
                 android:id="@+id/fragment_container"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent" />
-        </com.hippo.ehviewer.widget.EhStageLayout>
+        </app.hitomi.widget.EhStageLayout>
 
-        <com.hippo.ehviewer.widget.EhNavigationView
+        <app.hitomi.widget.EhNavigationView
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
             android:layout_gravity="left"
@@ -74,7 +74,7 @@
                         android:layout_height="wrap_content"
                         android:orientation="vertical">
 
-                        <com.hippo.ehviewer.widget.LimitsCountView
+                        <app.hitomi.widget.LimitsCountView
                             android:id="@+id/limits_count_view"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -94,9 +94,9 @@
                     </LinearLayout>
                 </FrameLayout>
             </FrameLayout>
-        </com.hippo.ehviewer.widget.EhNavigationView>
+        </app.hitomi.widget.EhNavigationView>
 
-        <com.hippo.ehviewer.widget.EhDrawerView
+        <app.hitomi.widget.EhDrawerView
             android:id="@+id/right_drawer"
             android:visibility="gone"
             android:layout_width="wrap_content"
@@ -106,5 +106,5 @@
             android:clickable="true"
             android:maxWidth="@dimen/drawer_max_width" />
 
-    </com.hippo.ehviewer.widget.EhDrawerLayout>
-</com.hippo.widget.SafeCoordinatorLayout>
+    </app.hitomi.widget.EhDrawerLayout>
+</app.hitomi.core.widget.SafeCoordinatorLayout>

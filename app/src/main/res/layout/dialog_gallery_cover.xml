@@ -23,7 +23,7 @@
     android:clickable="true"
     android:focusable="true">
 
-    <com.hippo.widget.LoadImageView
+    <app.hitomi.core.widget.LoadImageView
         android:id="@+id/cover"
         android:layout_width="match_parent"
         android:layout_height="match_parent"

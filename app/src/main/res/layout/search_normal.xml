@@ -23,7 +23,7 @@
     android:orientation="vertical">
 
     <!-- 1. 顶部的分类色块表 -->
-    <com.hippo.ehviewer.widget.CategoryTable
+    <app.hitomi.widget.CategoryTable
         android:id="@+id/search_category_table"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -32,7 +32,7 @@
 
 
     <!-- 2. 中间的搜索模式单选框 -->
-    <com.hippo.widget.RadioGridGroup
+    <app.hitomi.core.widget.RadioGridGroup
         android:id="@+id/normal_search_mode"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -65,7 +65,7 @@
             android:layout_height="wrap_content"
             android:text="@string/search_specify_tag"/>
 
-    </com.hippo.widget.RadioGridGroup>
+    </app.hitomi.core.widget.RadioGridGroup>
 
     <!-- 3. 底部的帮助图标和高级选项开关 -->
     <LinearLayout

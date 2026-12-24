@@ -6,7 +6,7 @@
 cmake_minimum_required(VERSION 3.18.1)
 
 #project(root)
-project("ehviewer")
+project("hitomi")
 
 # Keep file names in native logs relative to the source tree.
 add_compile_options("-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=.")
@@ -21,7 +21,7 @@ add_subdirectory(jni)
 
 add_library( # Sets the name of the library.
 #        root
-        "ehviewer"
+        "hitomi"
         # Sets the library as a shared library.
         SHARED
         gifutils.c
@@ -33,7 +33,7 @@ add_library( # Sets the name of the library.
 
 # Ensure generated binary aligns segments for 16KB page size devices.
 target_link_options(
-        ehviewer
+        hitomi
         PRIVATE
         -Wl,-z,max-page-size=16384)
 
@@ -60,7 +60,7 @@ find_library(
 # build script, prebuilt third-party libraries, or system libraries.
 
 target_link_libraries( # Specifies the target library.
-        ehviewer
+        hitomi
 
         # Links the target library to the log library
         # included in the NDK.

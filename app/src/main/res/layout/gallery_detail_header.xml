@@ -50,7 +50,7 @@
             android:background="@android:color/transparent">
 
 
-            <com.hippo.widget.LoadImageView
+            <app.hitomi.core.widget.LoadImageView
                 android:id="@+id/thumb"
                 android:layout_width="@dimen/gallery_detail_thumb_width"
                 android:layout_height="@dimen/gallery_detail_thumb_height"
@@ -128,7 +128,7 @@
             android:gravity="center"
             android:orientation="vertical">
 
-            <com.hippo.ehviewer.widget.ArchiverDownloadProgress
+            <app.hitomi.widget.ArchiverDownloadProgress
                 android:id="@+id/archiver_download_progress"
                 android:visibility="gone"
                 android:layout_width="match_parent"

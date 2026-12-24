@@ -21,7 +21,7 @@
     android:layout_height="wrap_content"
     android:clipChildren="false">
 
-    <com.hippo.widget.ShadowLinearLayout
+    <app.hitomi.core.widget.ShadowLinearLayout
         android:id="@+id/swipe_handler"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -69,5 +69,5 @@
             android:layout_height="1dp"
             android:background="?attr/dividerColor"/>
 
-    </com.hippo.widget.ShadowLinearLayout>
+    </app.hitomi.core.widget.ShadowLinearLayout>
 </FrameLayout>

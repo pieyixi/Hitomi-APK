@@ -38,7 +38,7 @@
         android:orientation="vertical">
 
 
-        <com.hippo.widget.AvatarImageView
+        <app.hitomi.core.widget.AvatarImageView
             android:id="@+id/avatar"
             android:layout_width="64dp"
             android:layout_height="64dp"

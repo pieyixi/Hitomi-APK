@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="warning">Warning</string>
+    <string name="unable_to_connect">Unable to connect to hitomi.la</string>
+    <string name="main_menu_sort">Sort</string>
+    <string name="main_menu_sort_date_added">Date Added</string>
+    <string name="main_menu_sort_date_published">Date Published</string>
+    <string name="main_menu_sort_oldest_first">Oldest first</string>
+    <string name="main_menu_sort_newest_first">Newest first</string>
+    <string name="main_menu_sort_popular_today">Popular: Today</string>
+    <string name="main_menu_sort_popular_week">Popular: Week</string>
+    <string name="main_menu_sort_popular_month">Popular: Month</string>
+    <string name="main_menu_sort_popular_year">Popular: Year</string>
+    <string name="main_menu_sort_random">Random</string>
+    <string name="main_open_gallery_by_id">Open Gallery by ID</string>
+    <string name="search_hint">Search galleries</string>
+    <string name="search_favorite_artists">Favorite Artists</string>
+    <string name="search_read_later">Read Later</string>
+    <string name="reader_loading">Loading</string>
+    <string name="settings_search_title">Search Settings</string>
+    <string name="settings_galleries_per_page">Galleries per page</string>
+    <string name="settings_simplified_search_title">Simplified search</string>
+    <string name="settings_simplified_search_summary">Type the whole query as plain text, the way the search bar worked before</string>
+    <string name="default_query_dialog_language_selector_none">Any</string>
+    <string name="search_remove_query_item_description">Remove query item</string>
+    <string name="search_clear_query">Clear all tags</string>
+    <string name="search_language_more">%1$s +%2$d</string>
+    <string name="search_filters_title">Search filters</string>
+    <string name="search_filters_back">Back to the query</string>
+    <string name="search_filters_action_count">Search filters, %d active</string>
+    <string name="search_history_title">Recent searches</string>
+    <string name="search_history_back">Back to the query</string>
+    <string name="search_history_empty">Searches you run show up here.</string>
+    <string name="search_history_remove">Remove from recent searches</string>
+    <string name="search_history_clear">Clear recent searches</string>
+    <string name="search_banned_tags_title">Banned tags</string>
+    <string name="search_banned_tags_remove">Unban tag</string>
+    <string name="tag_add_favorite">Add to favorite tags</string>
+    <string name="tag_remove_favorite">Remove from favorite tags</string>
+    <string name="tag_ban">Ban %1$s</string>
+    <string name="tag_unban">Unban %1$s</string>
+    <string name="search_tag_input_hint">Enter tags</string>
+</resources>

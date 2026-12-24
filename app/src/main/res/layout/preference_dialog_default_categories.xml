@@ -16,14 +16,14 @@
   -->
 
 
-<com.hippo.widget.IndicatingScrollView
+<app.hitomi.core.widget.IndicatingScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
     style="@style/Indicating"
     android:layout_width="match_parent"
     android:layout_height="0dp"
     android:layout_weight="1">
 
-    <com.hippo.ehviewer.widget.CategoryTable
+    <app.hitomi.widget.CategoryTable
         android:id="@+id/category_table"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -31,4 +31,4 @@
         android:paddingTop="@dimen/abc_dialog_padding_top_material"
         android:paddingRight="?attr/dialogPreferredPadding"/>
 
-</com.hippo.widget.IndicatingScrollView>
+</app.hitomi.core.widget.IndicatingScrollView>

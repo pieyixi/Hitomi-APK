@@ -17,25 +17,25 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <com.hippo.ehviewer.preference.SignOutPreference
+    <app.hitomi.preference.SignOutPreference
         android:key="sign_out"
         android:summary="@string/settings_eh_sign_out_summary"
         android:title="@string/settings_eh_sign_out"
         app:allowDividerAbove="true" />
 
-    <com.hippo.ehviewer.preference.IdentityCookiePreference
+    <app.hitomi.preference.IdentityCookiePreference
         android:key="identity_cookie"
         android:summary="@string/settings_eh_identity_cookies_summary"
         android:title="@string/settings_eh_identity_cookies"
         app:allowDividerAbove="true" />
 
-<!--    <com.hippo.preference.SwitchPreference-->
+<!--    <app.hitomi.core.preference.SwitchPreference-->
 <!--        android:defaultValue="false"-->
 <!--        android:key="lock_cookie_igneous"-->
 <!--        android:summary="@string/settings_eh_lock_cookies_igneous_summary"-->
 <!--        android:title="@string/settings_eh_lock_cookies_igneous" />-->
 
-    <com.hippo.preference.ListPreference
+    <app.hitomi.core.preference.ListPreference
         android:defaultValue="1"
         android:key="gallery_site"
         android:summary="%s"
@@ -44,21 +44,7 @@
         app:entries="@array/gallery_site_entries"
         app:entryValues="@array/gallery_site_entry_values" />
 
-    <com.hippo.ehviewer.preference.SignInRequiredActivityPreference
-        android:key="u_config"
-        android:summary="@string/settings_u_config_summary"
-        android:title="@string/settings_u_config"
-        app:activity="com.hippo.ehviewer.ui.UConfigActivity"
-        app:allowDividerAbove="true" />
-
-    <com.hippo.ehviewer.preference.SignInRequiredActivityPreference
-        android:key="my_tags"
-        android:summary="@string/settings_my_tags_summary"
-        android:title="@string/settings_my_tags"
-        app:activity="com.hippo.ehviewer.ui.MyTagsActivity"
-        app:allowDividerAbove="true" />
-
-    <com.hippo.preference.ListPreference
+    <app.hitomi.core.preference.ListPreference
         android:defaultValue="0"
         android:key="theme"
         android:summary="%s"
@@ -67,12 +53,12 @@
         app:entries="@array/theme_entries"
         app:entryValues="@array/theme_entry_values" />
 
-    <com.hippo.preference.SwitchPreference
+    <app.hitomi.core.preference.SwitchPreference
         android:defaultValue="false"
         android:key="theme_auto_switch"
         android:title="@string/settings_eh_theme_auto_switch" />
 
-    <com.hippo.preference.SwitchPreference
+    <app.hitomi.core.preference.SwitchPreference
         android:defaultValue="false"
         android:key="apply_nav_bar_theme_color"
         android:title="@string/settings_eh_apply_nav_bar_theme_color" />
@@ -82,7 +68,7 @@
         android:title="@string/settings_eh_system_theme"
         android:summary="未知" />
 
-    <com.hippo.preference.ListPreference
+    <app.hitomi.core.preference.ListPreference
         android:defaultValue="0"
         android:key="launch_page"
         android:summary="%s"
@@ -91,7 +77,7 @@
         app:entries="@array/launch_page_entries"
         app:entryValues="@array/launch_page_entry_values" />
 
-    <com.hippo.preference.ListPreference
+    <app.hitomi.core.preference.ListPreference
         android:defaultValue="0"
         android:key="list_mode"
         android:summary="%s"
@@ -100,13 +86,13 @@
         app:entries="@array/list_mode_entries"
         app:entryValues="@array/list_mode_entry_values" />
 
-    <com.hippo.preference.SwitchPreference
+    <app.hitomi.core.preference.SwitchPreference
         android:defaultValue="true"
         android:key="show_read_progress"
         android:summary="@string/settings_eh_list_show_read_progress_summary"
         android:title="@string/settings_eh_list_show_read_progress" />
 
-    <com.hippo.preference.ListPreference
+    <app.hitomi.core.preference.ListPreference
         android:defaultValue="0"
         android:key="detail_size"
         android:summary="%s"
@@ -115,7 +101,7 @@
         app:entries="@array/detail_size_entries"
         app:entryValues="@array/detail_size_entry_values" />
 
-    <com.hippo.preference.ListPreference
+    <app.hitomi.core.preference.ListPreference
         android:defaultValue="1"
         android:key="thumb_size"
         android:summary="%s"
@@ -124,7 +110,7 @@
         app:entries="@array/thumb_size_entries"
         app:entryValues="@array/thumb_size_entry_values" />
 
-    <com.hippo.preference.ListPreference
+    <app.hitomi.core.preference.ListPreference
         android:defaultValue="100"
         android:key="history_info_size"
         android:summary="%s"
@@ -133,7 +119,7 @@
         app:entries="@array/history_info_size_entries"
         app:entryValues="@array/history_info_size_entry_values" />
 
-    <com.hippo.preference.ListPreference
+    <app.hitomi.core.preference.ListPreference
         android:defaultValue="0"
         android:key="thumb_resolution"
         android:summary="@string/settings_eh_thumb_resolution_summary"
@@ -142,30 +128,30 @@
         app:entries="@array/thumb_resolution_entries"
         app:entryValues="@array/thumb_resolution_entry_values" />
 
-    <com.hippo.preference.SwitchPreference
+    <app.hitomi.core.preference.SwitchPreference
         android:defaultValue="false"
         android:key="fix_thumb_url"
         android:title="@string/settings_eh_fix_thumb_url" />
 
-    <com.hippo.preference.SwitchPreference
+    <app.hitomi.core.preference.SwitchPreference
         android:defaultValue="false"
         android:key="show_jpn_title"
         android:summary="@string/settings_eh_show_jpn_title_summary"
         android:title="@string/settings_eh_show_jpn_title" />
 
-    <com.hippo.preference.SwitchPreference
+    <app.hitomi.core.preference.SwitchPreference
         android:defaultValue="false"
         android:key="show_gallery_pages"
         android:summary="@string/settings_eh_show_gallery_pages_summary"
         android:title="@string/settings_eh_show_gallery_pages" />
 
-    <com.hippo.preference.SwitchPreference
+    <app.hitomi.core.preference.SwitchPreference
         android:defaultValue="true"
         android:key="show_tag_translations"
         android:summary="@string/settings_eh_show_tag_translations_summary"
         android:title="@string/settings_eh_show_tag_translations" />
 
-    <com.hippo.preference.UrlPreference
+    <app.hitomi.core.preference.UrlPreference
         android:key="tag_translations_source"
         android:title="@string/settings_eh_tag_translations_source"
         app:allowDividerAbove="true"
@@ -177,34 +163,27 @@
         android:title="@string/settings_eh_filter"
         app:allowDividerAbove="true" />
 
-    <com.hippo.preference.SwitchPreference
+    <app.hitomi.core.preference.SwitchPreference
         android:defaultValue="true"
         android:key="show_gallery_comment"
         android:title="@string/settings_eh_show_gallery_comment" />
 
-    <com.hippo.preference.SwitchPreference
+    <app.hitomi.core.preference.SwitchPreference
         android:defaultValue="true"
         android:key="show_gallery_rating"
         android:title="@string/settings_eh_show_gallery_rating" />
 
-    <com.hippo.preference.ActivityPreference
-        android:key="blickList"
-        android:summary="@string/settings_eh_blacklist_summary"
-        android:title="@string/settings_eh_blacklist"
-        app:activity="com.hippo.ehviewer.ui.BlackListActivity"
-        app:allowDividerAbove="true" />
-
-    <com.hippo.preference.SwitchPreference
+    <app.hitomi.core.preference.SwitchPreference
         android:defaultValue="true"
         android:key="show_eh_events"
         android:title="@string/settings_eh_show_eh_event" />
 
-    <com.hippo.preference.SwitchPreference
+    <app.hitomi.core.preference.SwitchPreference
         android:defaultValue="true"
         android:key="show_eh_limits"
         android:title="@string/settings_eh_show_eh_limits" />
 
-    <com.hippo.preference.SwitchPreference
+    <app.hitomi.core.preference.SwitchPreference
         android:defaultValue="false"
         android:key="cellular_network_warning"
         android:title="@string/settings_eh_cellular_network_warning" />

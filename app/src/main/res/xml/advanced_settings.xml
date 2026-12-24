@@ -17,13 +17,13 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <com.hippo.preference.SwitchPreference
+    <app.hitomi.core.preference.SwitchPreference
         android:defaultValue="@bool/beta"
         android:key="save_parse_error_body"
         android:summary="@string/settings_advanced_save_parse_error_body_summary"
         android:title="@string/settings_advanced_save_parse_error_body" />
 
-    <com.hippo.preference.SwitchPreference
+    <app.hitomi.core.preference.SwitchPreference
         android:defaultValue="false"
         android:key="save_crash_log"
         android:summary="@string/settings_advanced_save_crash_log_summary"
@@ -35,7 +35,7 @@
         android:title="@string/settings_advanced_dump_logcat"
         app:allowDividerAbove="true" />
 
-    <com.hippo.ehviewer.preference.ClearDownloadPathCachePreference
+    <app.hitomi.preference.ClearDownloadPathCachePreference
         android:key="clear_download_path_cache"
         android:summary="@string/settings_advanced_clear_download_path_cache_summary"
         android:title="@string/settings_advanced_clear_download_path_cache"
@@ -47,7 +47,7 @@
         android:title="@string/settings_advanced_clear_memory_cache"
         app:allowDividerAbove="true" />
 
-    <com.hippo.preference.ListPreference
+    <app.hitomi.core.preference.ListPreference
         android:defaultValue="160"
         android:key="read_cache_size"
         android:summary="%s"
@@ -56,7 +56,7 @@
         app:entries="@array/read_cache_size_entries"
         app:entryValues="@array/read_cache_size_entry_values" />
 
-    <com.hippo.preference.ListPreference
+    <app.hitomi.core.preference.ListPreference
         android:defaultValue="zh-CN"
         android:key="app_language"
         android:summary="%s"
@@ -65,49 +65,42 @@
         app:entries="@array/app_language_entries"
         app:entryValues="@array/app_language_entry_values" />
 
-    <com.hippo.ehviewer.preference.ProxyPreference
+    <app.hitomi.preference.ProxyPreference
         android:key="proxy"
         android:title="@string/settings_advanced_proxy"
         app:allowDividerAbove="true" />
 
-    <com.hippo.preference.SwitchPreference
+    <app.hitomi.core.preference.SwitchPreference
         android:defaultValue="true"
         android:key="built_in_hosts"
         android:summary="@string/settings_advanced_built_in_hosts_summary"
         android:title="@string/settings_advanced_built_in_hosts_title" />
 
-    <com.hippo.preference.SwitchPreference
+    <app.hitomi.core.preference.SwitchPreference
         android:defaultValue="true"
         android:key="built_ex_hosts"
         android:summary="@string/settings_advanced_built_ex_hosts_summary"
         android:title="@string/settings_advanced_built_ex_hosts_title" />
 
-    <com.hippo.preference.ActivityPreference
-        android:key="custom_hosts"
-        android:summary="@string/settings_advanced_custom_hosts_summary"
-        android:title="@string/settings_advanced_custom_hosts_title"
-        app:activity="com.hippo.ehviewer.ui.HostsActivity"
-        app:allowDividerAbove="true" />
-
-    <com.hippo.preference.SwitchPreference
+    <app.hitomi.core.preference.SwitchPreference
         android:defaultValue="false"
         android:key="dns_over_https"
         android:summary="@string/settings_advanced_dns_over_http_summary"
         android:title="@string/settings_advanced_dns_over_http_title" />
 
-    <com.hippo.preference.SwitchPreference
+    <app.hitomi.core.preference.SwitchPreference
         android:defaultValue="true"
         android:key="domain_fronting"
         android:summary="@string/settings_advanced_domain_fronting_summary"
         android:title="@string/settings_advanced_domain_fronting_title" />
 
-    <!--    <com.hippo.preference.SwitchPreference-->
+    <!--    <app.hitomi.core.preference.SwitchPreference-->
     <!--        android:defaultValue="false"-->
     <!--        android:key="url_replace"-->
     <!--        android:summary="@string/settings_advanced_url_replace_summary"-->
     <!--        android:title="@string/settings_advanced_url_replace_title" />-->
 
-    <com.hippo.ehviewer.preference.ExportDataPreference
+    <app.hitomi.preference.ExportDataPreference
         android:key="export_data"
         android:summary="@string/settings_advanced_export_data_summary"
         android:title="@string/settings_advanced_export_data"
@@ -117,18 +110,6 @@
         android:key="import_data"
         android:summary="@string/settings_advanced_import_data_summary"
         android:title="@string/settings_advanced_import_data"
-        app:allowDividerAbove="true" />
-
-    <Preference
-        android:key="wifi_server"
-        android:summary="@string/settings_advanced_wifi_sander_summary"
-        android:title="@string/settings_advanced_wifi_sender"
-        app:allowDividerAbove="true" />
-
-    <Preference
-        android:key="wifi_client"
-        android:summary="@string/settings_advanced_wifi_client_summary"
-        android:title="@string/settings_advanced_wifi_client"
         app:allowDividerAbove="true" />
 
 </PreferenceScreen>
