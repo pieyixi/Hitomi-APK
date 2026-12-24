@@ -15,4 +15,5 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Hitomi"
-include ':app', ':daogenerator', ':pupil'
+include ':app', ':daogenerator', ':gallery-core'
+project(':gallery-core').projectDir = file('app/src/gallery-core')

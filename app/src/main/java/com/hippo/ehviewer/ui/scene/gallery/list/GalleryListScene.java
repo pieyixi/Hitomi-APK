@@ -497,7 +497,9 @@ public final class GalleryListScene extends BaseScene
         mUrlBuilder = null;
         mDownloadManager.removeDownloadInfoListener(mDownloadInfoListener);
         mFavouriteStatusRouter.removeListener(mFavouriteStatusRouterListener);
-        EventBus.getDefault().unregister(this);
+        if (EventBus.getDefault().isRegistered(this)) {
+            EventBus.getDefault().unregister(this);
+        }
     }
 
 
@@ -882,7 +884,8 @@ public final class GalleryListScene extends BaseScene
                 }
                 chip.setText(TagTranslationUtil.getTagCNBody(tagName.split(":"), ehTags));
             } else {
-                chip.setText(tagName.split(":")[1]);
+                int colon = tagName.indexOf(':');
+                chip.setText(colon >= 0 ? tagName.substring(colon + 1) : tagName);
             }
             chip.setOnClickListener(l -> onTagClick(tagName));
             chip.setOnLongClickListener(l -> onTagLongClick(tagName));
@@ -1678,7 +1681,8 @@ public final class GalleryListScene extends BaseScene
             setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED, Gravity.RIGHT);
             mActionFabDrawable.setDelete(ANIMATE_TIME);
         } else {
-            setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED, Gravity.LEFT);
+            setDrawerLockMode(mPupilSearchOverlay != null && mPupilSearchOverlay.hasBackHandling()
+                    ? DrawerLayout.LOCK_MODE_LOCKED_CLOSED : DrawerLayout.LOCK_MODE_UNLOCKED, Gravity.LEFT);
             setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED, Gravity.RIGHT);
             mActionFabDrawable.setAdd(ANIMATE_TIME);
         }

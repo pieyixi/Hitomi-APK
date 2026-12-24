@@ -2,6 +2,7 @@ package com.hippo.ehviewer.updater
 
 import java.io.IOException
 import java.io.File
+import java.net.ProxySelector
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
@@ -16,17 +17,19 @@ object GitHubReleases {
     private const val REPOSITORY = "pieyixi/Hitomi-APK"
     data class Release(val name: String, val url: String, val size: Long, val digest: String)
     private val versionPattern = Regex("v?([0-9]+)\\.([0-9]+)\\.([0-9]+)")
-    private val client = OkHttpClient.Builder().callTimeout(12, TimeUnit.SECONDS).build()
+    private fun buildClient(timeoutSeconds: Long, proxySelector: ProxySelector?): OkHttpClient =
+        OkHttpClient.Builder().apply {
+            callTimeout(timeoutSeconds, TimeUnit.SECONDS)
+            if (proxySelector != null) proxySelector(proxySelector)
+        }.build()
 
-    private val downloader = client.newBuilder().callTimeout(5, TimeUnit.MINUTES).build()
-
-    suspend fun check(installedVersion: String): Release? = withContext(Dispatchers.IO) {
+    suspend fun check(installedVersion: String, proxySelector: ProxySelector? = null): Release? = withContext(Dispatchers.IO) {
         val request = Request.Builder()
             .url("https://api.github.com/repos/$REPOSITORY/releases/latest")
             .header("Accept", "application/vnd.github+json")
             .header("User-Agent", "Hitomi-Update-Check")
             .build()
-        client.newCall(request).execute().use { response ->
+        buildClient(12, proxySelector).newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("Release check returned HTTP ${response.code}")
             try {
                 val release = JSONObject(response.body.string())
@@ -51,11 +54,11 @@ object GitHubReleases {
         }
     }
 
-    suspend fun download(release: Release, cache: File): File = withContext(Dispatchers.IO) {
+    suspend fun download(release: Release, cache: File, proxySelector: ProxySelector? = null): File = withContext(Dispatchers.IO) {
         val file = File.createTempFile("hitomi-update-", ".apk", cache)
         try {
             val digest = MessageDigest.getInstance("SHA-256")
-            downloader.newCall(Request.Builder().url(release.url).build()).execute().use { response ->
+            buildClient(300, proxySelector).newCall(Request.Builder().url(release.url).build()).execute().use { response ->
                 if (!response.isSuccessful) throw IOException("Download returned HTTP ${response.code}")
                 var size = 0L
                 file.outputStream().use { output ->

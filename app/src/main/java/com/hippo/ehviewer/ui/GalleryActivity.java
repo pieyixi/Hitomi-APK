@@ -268,6 +268,7 @@ public class GalleryActivity extends EhActivity implements SeekBar.OnSeekBarChan
      */
     @Subscribe(threadMode = ThreadMode.MAIN, sticky = true)
     public void onGalleryActivityEvent(GalleryActivityEvent event) {
+        EventBus.getDefault().removeStickyEvent(event);
         if (mGalleryProvider != null) {
             return;
         }
@@ -330,7 +331,6 @@ public class GalleryActivity extends EhActivity implements SeekBar.OnSeekBarChan
         super.onCreate(savedInstanceState);
         StrictMode.VmPolicy.Builder builder = new StrictMode.VmPolicy.Builder();
         StrictMode.setVmPolicy(builder.build());
-        builder.detectFileUriExposure();
 
         if (savedInstanceState == null) {
             onInit();
@@ -485,7 +485,7 @@ public class GalleryActivity extends EhActivity implements SeekBar.OnSeekBarChan
 
     @Override
     protected void onDestroy() {
-        if (!transferService.isShutdown()) {
+        if (transferService != null && !transferService.isShutdown()) {
             transferService.shutdown();
             transferService = null;
         }
@@ -510,11 +510,6 @@ public class GalleryActivity extends EhActivity implements SeekBar.OnSeekBarChan
         mLeftText = null;
         mRightText = null;
         mSeekBar = null;
-
-        if (transferService != null && !transferService.isShutdown()) {
-            transferService.shutdown();
-            transferService = null;
-        }
 
         super.onDestroy();
         SimpleHandler.getInstance().removeCallbacks(mHideSliderRunnable);
@@ -857,15 +852,20 @@ public class GalleryActivity extends EhActivity implements SeekBar.OnSeekBarChan
 
 
     private void showSlider(View sliderPanel, ObjectAnimator animator) {
-        if (null != mSeekBarPanelAnimator) {
+        if (null == sliderPanel) {
+            return;
+        }
+        if (null != animator) {
             animator.cancel();
         }
         if (sliderPanel == mAutoTransferPanel) {
             sliderPanel.setTranslationX(sliderPanel.getWidth());
             animator = ObjectAnimator.ofFloat(sliderPanel, "translationX", 0.0f);
+            mAutoTransferAnimator = animator;
         } else {
             sliderPanel.setTranslationY(sliderPanel.getHeight());
             animator = ObjectAnimator.ofFloat(sliderPanel, "translationY", 0.0f);
+            mSeekBarPanelAnimator = animator;
         }
 
         sliderPanel.setVisibility(View.VISIBLE);
@@ -885,13 +885,18 @@ public class GalleryActivity extends EhActivity implements SeekBar.OnSeekBarChan
 
 
     private void hideSlider(View sliderPanel, ObjectAnimator animator) {
+        if (null == sliderPanel) {
+            return;
+        }
         if (null != animator) {
             animator.cancel();
         }
         if (sliderPanel == mAutoTransferPanel) {
             animator = ObjectAnimator.ofFloat(sliderPanel, "translationX", sliderPanel.getWidth());
+            mAutoTransferAnimator = animator;
         } else {
             animator = ObjectAnimator.ofFloat(sliderPanel, "translationY", sliderPanel.getHeight());
+            mSeekBarPanelAnimator = animator;
         }
 
         animator.setDuration(SLIDER_ANIMATION_DURING);

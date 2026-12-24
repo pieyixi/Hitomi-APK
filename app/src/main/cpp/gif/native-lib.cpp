@@ -43,8 +43,8 @@ Java_com_hippo_util_GifHandler_loadPath(JNIEnv *env, jobject instance, jstring p
     gifBean->dealys = (int *) malloc(sizeof(int) * gifFileType->ImageCount);
     memset(gifBean->dealys, 0, sizeof(int) * gifFileType->ImageCount);
     gifBean->total_frame = gifFileType->ImageCount;
-    ExtensionBlock *ext;
     for (int i = 0; i < gifFileType->ImageCount; ++i) {
+        ExtensionBlock *ext = nullptr;
         SavedImage frame = gifFileType->SavedImages[i];
         for (int j = 0; j < frame.ExtensionBlockCount; ++j) {
             if (frame.ExtensionBlocks[j].Function == GRAPHICS_EXT_FUNC_CODE) {
@@ -174,6 +174,7 @@ int drawFrame(GifFileType *gif, GifBean *gifBean, AndroidBitmapInfo info, void *
         px = (int *) ((char *) px + info.stride * frameInfo->Top);
 
         for (y = frameInfo->Top; y < frameInfo->Top + frameInfo->Height; y++) {
+            line = (int *) px;
 
             for (x = frameInfo->Left; x < frameInfo->Left + frameInfo->Width; x++) {
 

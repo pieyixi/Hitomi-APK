@@ -34,6 +34,7 @@ public class GalleryHolder extends RecyclerView.ViewHolder {
     public final TextView simpleLanguage;
     public final ImageView favourited;
     public final ImageView downloaded;
+    public long boundGid = -1L;
 
     public GalleryHolder(View itemView) {
         super(itemView);

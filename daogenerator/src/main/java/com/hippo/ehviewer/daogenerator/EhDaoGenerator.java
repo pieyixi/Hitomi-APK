@@ -32,7 +32,7 @@ public class EhDaoGenerator {
     private static final String OUT_DIR = "app/src/main/java";
     private static final String DELETE_DIR = OUT_DIR+"/com/hippo/ehviewer/dao";
 
-    private static final int VERSION = 6;
+    private static final int VERSION = 7;
 
     private static final String DOWNLOAD_INFO_PATH = OUT_DIR+"/com/hippo/ehviewer/dao/DownloadInfo.java";
     private static final String HISTORY_INFO_PATH = OUT_DIR+"/com/hippo/ehviewer/dao/HistoryInfo.java";
@@ -190,6 +190,7 @@ public class EhDaoGenerator {
         entity.addIntProperty("legacy").notNull();
         entity.addLongProperty("time").notNull();
         entity.addStringProperty("label");
+        entity.addStringProperty("archiveUri");
     }
 
     private static void addDownloadLabel(Schema schema) {

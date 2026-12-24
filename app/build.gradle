@@ -53,9 +53,6 @@ android {
         resourceConfigurations += ['zh', 'zh-rCN', 'zh-rHK', 'zh-rTW', 'es', 'ja', 'ko', 'fr', 'de', 'th']
         testOptions.unitTests.includeAndroidResources = true
         multiDexEnabled true
-        ndk {
-            moduleName "native-lib"
-        }
         externalNativeBuild {
             cmake {
 //                path 'src/main/cpp/CMakeLists.txt'
@@ -125,7 +122,7 @@ androidComponents {
 //}
 
 dependencies {
-    implementation project(':pupil')
+    implementation project(':gallery-core')
 //    测试工具
 //    debugCompileOnly 'com.gu.android:toolargetool:0.3.0'
 
@@ -203,15 +200,12 @@ dependencies {
 
     //事件通知
     implementation 'org.greenrobot:eventbus:3.3.1'
-    //loading组件
-    implementation 'com.github.ybq:Android-SpinKit:1.4.0'
     implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
     // 引入 Google 的弹性流式布局库
     implementation 'com.google.android.flexbox:flexbox:3.0.0'
 
 
     testImplementation 'junit:junit:4.13.2'
-    testImplementation 'org.robolectric:robolectric:4.2.1'
     testImplementation 'org.jooq:joor:0.9.6'
     testImplementation 'org.robolectric:robolectric:4.12.2'
     testImplementation 'org.conscrypt:conscrypt-openjdk-uber:2.5.2'

@@ -242,8 +242,6 @@ public class HistoryScene extends ToolbarScene
 
                         EhDB.clearHistoryInfo();
                         updateLazyList();
-                        mAdapter.notifyDataSetChanged();
-                        updateView(true);
                     }
                 }).show();
     }
@@ -452,8 +450,6 @@ public class HistoryScene extends ToolbarScene
             HistoryInfo info = mLazyList.get(mPosition);
             EhDB.deleteHistoryInfo(info);
             updateLazyList();
-            mAdapter.notifyDataSetChanged();
-            updateView(true);
         }
     }
 

@@ -167,8 +167,6 @@ public final class SpiderQueen implements Runnable {
 
     private final int downloadTimeout;
 
-    private long receiveBytesBefore;
-
     private SpiderQueen(EhApplication application, @NonNull GalleryInfo galleryInfo) {
         mHttpClient = EhApplication.getOkHttpClient(application);
         mHttpImageClient = EhApplication.getImageOkHttpClient(application);
@@ -887,7 +885,7 @@ public final class SpiderQueen implements Runnable {
 
         // Check previewIndex
         int previewIndex;
-        if (spiderInfo.previewPerPage >= 0) {
+        if (spiderInfo.previewPerPage > 0) {
             previewIndex = index / spiderInfo.previewPerPage;
         } else {
             previewIndex = 0;
@@ -1434,8 +1432,8 @@ public final class SpiderQueen implements Runnable {
                     } else if (response.cacheResponse() != null) {
                         responseUrl = response.cacheResponse().request().url().toString();
                     }
-                    // 反劫持校验
-                    if (!targetImageUrl.equals(responseUrl)) {
+                    // 反劫持校验（放行服务端正常的 HTTP 重定向）
+                    if (!targetImageUrl.equals(responseUrl) && response.priorResponse() == null) {
                         error = "链接疑似被劫持\nThe link is suspected to be hijacked";
                         response.close();
                         forceHtml = true;
@@ -1489,6 +1487,7 @@ public final class SpiderQueen implements Runnable {
 
                         final byte[] data = new byte[1024 * 4];
                         long receivedSize = 0;
+                        long receiveBytesBefore = 0;
 
                         while (!Thread.currentThread().isInterrupted()) {
                             int bytesRead = is.read(data);
@@ -1538,6 +1537,7 @@ public final class SpiderQueen implements Runnable {
                             }
                         }
                     } finally {
+                        cancelTimeCount();
                         if (osPipe != null) {
                             osPipe.close();
                             osPipe.release();

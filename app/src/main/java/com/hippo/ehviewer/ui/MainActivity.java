@@ -39,7 +39,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
-import android.os.PersistableBundle;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -333,22 +332,19 @@ public final class MainActivity extends StageActivity
                 builder.setKeyword(intent.getStringExtra(Intent.EXTRA_TEXT));
                 startScene(processAnnouncer(GalleryListScene.getStartAnnouncer(builder)));
                 return true;
-            } else {
-                assert type != null;
-                if (type.startsWith("image/")) {
-                    Uri uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
-                    if (null != uri) {
-                        UniFile file = UniFile.fromUri(this, uri);
-                        File temp = saveImageToTempFile(file);
-                        if (null != temp) {
-                            ListUrlBuilder builder = new ListUrlBuilder();
-                            builder.setMode(ListUrlBuilder.MODE_IMAGE_SEARCH);
-                            builder.setImagePath(temp.getPath());
-                            builder.setUseSimilarityScan(true);
-                            builder.setShowExpunged(true);
-                            startScene(processAnnouncer(GalleryListScene.getStartAnnouncer(builder)));
-                            return true;
-                        }
+            } else if (type != null && type.startsWith("image/")) {
+                Uri uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+                if (null != uri) {
+                    UniFile file = UniFile.fromUri(this, uri);
+                    File temp = saveImageToTempFile(file);
+                    if (null != temp) {
+                        ListUrlBuilder builder = new ListUrlBuilder();
+                        builder.setMode(ListUrlBuilder.MODE_IMAGE_SEARCH);
+                        builder.setImagePath(temp.getPath());
+                        builder.setUseSimilarityScan(true);
+                        builder.setShowExpunged(true);
+                        startScene(processAnnouncer(GalleryListScene.getStartAnnouncer(builder)));
+                        return true;
                     }
                 }
             }
@@ -472,8 +468,10 @@ public final class MainActivity extends StageActivity
     private void initBackgroundImageData(File file) {
         if (file != null) {
             String name = file.getName();
-            String[] ns = name.split("\\.");
-            if (ns[1].equals("gif") || ns[1].equals("GIF")) {
+            int dot = name.lastIndexOf('.');
+            String ext = dot >= 0 ? name.substring(dot + 1) : "";
+            if ("gif".equalsIgnoreCase(ext)) {
+                handlerB.removeCallbacksAndMessages(null);
                 gifHandler = new GifHandler(file.getAbsolutePath());
                 int width = gifHandler.getWidth();
                 int height = gifHandler.getHeight();
@@ -481,9 +479,11 @@ public final class MainActivity extends StageActivity
                 int nextFrame = gifHandler.updateFrame(backgroundBit);
                 handlerB.sendEmptyMessageDelayed(1, nextFrame);
             } else {
+                handlerB.removeCallbacksAndMessages(null);
                 backgroundBit = BitmapFactory.decodeFile(file.getPath());
-                assert mHeaderBackground != null;
-                mHeaderBackground.setImageBitmap(backgroundBit);
+                if (mHeaderBackground != null) {
+                    mHeaderBackground.setImageBitmap(backgroundBit);
+                }
             }
         }
     }
@@ -614,13 +614,14 @@ public final class MainActivity extends StageActivity
     }
 
     @Override
-    public void onSaveInstanceState(Bundle outState, @NonNull PersistableBundle outPersistentState) {
-//        super.onSaveInstanceState(outState, outPersistentState);
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
         outState.putInt(KEY_NAV_CHECKED_ITEM, mNavCheckedItem);
     }
 
     @Override
     protected void onDestroy() {
+        handlerB.removeCallbacksAndMessages(null);
         super.onDestroy();
 
         mDrawerLayout = null;
@@ -706,8 +707,28 @@ public final class MainActivity extends StageActivity
     private BaseScene activeDrawerScene;
     private boolean rightDrawerPending;
     private final androidx.activity.OnBackPressedCallback drawerBack = new androidx.activity.OnBackPressedCallback(false) {
-        @Override public void handleOnBackPressed() { if (mDrawerLayout != null) mDrawerLayout.closeDrawers(); }
+        @Override public void handleOnBackPressed() {
+            if (mDrawerLayout != null && mDrawerLayout.isDrawersVisible()) {
+                mDrawerLayout.closeDrawers();
+            } else {
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+            }
+        }
     };
+
+    private void syncDrawerBackCallback() {
+        boolean visible = mDrawerLayout != null && mDrawerLayout.isDrawersVisible();
+        if (visible) {
+            if (!drawerBack.isEnabled()) {
+                drawerBack.remove();
+                drawerBack.setEnabled(true);
+                getOnBackPressedDispatcher().addCallback(this, drawerBack);
+            }
+        } else if (drawerBack.isEnabled()) {
+            drawerBack.setEnabled(false);
+        }
+    }
 
     @Override protected boolean canPreviewBack() { return !isDrawersVisible(); }
 
@@ -790,7 +811,6 @@ public final class MainActivity extends StageActivity
             if (TextUtils.isEmpty(displayName)) {
                 displayName = getString(R.string.default_display_name);
             }
-            Toast.makeText(this, displayName, Toast.LENGTH_LONG).show();
             mDisplayName.setText(displayName);
         }
 
@@ -1004,14 +1024,12 @@ public final class MainActivity extends StageActivity
     @Override
     public void onDrawerSlide(View drawerView, float percent) {
         if (drawerView == mRightDrawer && percent > 0f) ensureRightDrawerContent();
-        if (percent > 0f && !drawerBack.isEnabled()) {
-            drawerBack.remove(); drawerBack.setEnabled(true);
-            getOnBackPressedDispatcher().addCallback(this, drawerBack);
-        }
+        syncDrawerBackCallback();
     }
 
     @Override
     public void onDrawerOpened(View drawerView) {
+        syncDrawerBackCallback();
         if (limitsCountView != null) {
             limitsCountView.onLoadData(drawerView, true);
         }
@@ -1019,7 +1037,7 @@ public final class MainActivity extends StageActivity
 
     @Override
     public void onDrawerClosed(View drawerView) {
-        drawerBack.setEnabled(false);
+        syncDrawerBackCallback();
         if (limitsCountView != null) {
             limitsCountView.hide();
         }
@@ -1027,6 +1045,6 @@ public final class MainActivity extends StageActivity
 
     @Override
     public void onDrawerStateChanged(View drawerView, int newState) {
-
+        syncDrawerBackCallback();
     }
 }

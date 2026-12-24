@@ -63,7 +63,13 @@ public final class CommonOperations {
     public static void addToFavorites(final Activity activity, final GalleryInfo galleryInfo,
                                       final EhClient.Callback<Void> listener, boolean isDefaultFavSolt) {
         if (com.hippo.ehviewer.hitomi.HitomiBridge.enabled()) {
-            EhDB.putLocalFavorite(galleryInfo); xyz.quaver.pupil.bridge.PupilData.favorite((int) galleryInfo.gid, true); listener.onSuccess(null); return;
+            EhDB.putLocalFavorite(galleryInfo);
+            xyz.quaver.pupil.bridge.PupilData.favorite((int) galleryInfo.gid, true);
+            galleryInfo.favoriteName = null;
+            galleryInfo.favoriteSlot = -1;
+            listener.onSuccess(null);
+            EhApplication.getFavouriteStatusRouter().modifyFavourites(galleryInfo.gid, -1);
+            return;
         }
         int slot = Settings.getDefaultFavSlot();
         String[] items = new String[11];
@@ -94,7 +100,14 @@ public final class CommonOperations {
     public static void removeFromFavorites(Activity activity, GalleryInfo galleryInfo,
                                            final EhClient.Callback<Void> listener) {
         EhDB.removeLocalFavorites(galleryInfo.gid);
-        if (com.hippo.ehviewer.hitomi.HitomiBridge.enabled()) { xyz.quaver.pupil.bridge.PupilData.favorite((int) galleryInfo.gid, false); listener.onSuccess(null); return; }
+        if (com.hippo.ehviewer.hitomi.HitomiBridge.enabled()) {
+            xyz.quaver.pupil.bridge.PupilData.favorite((int) galleryInfo.gid, false);
+            galleryInfo.favoriteName = null;
+            galleryInfo.favoriteSlot = -2;
+            listener.onSuccess(null);
+            EhApplication.getFavouriteStatusRouter().modifyFavourites(galleryInfo.gid, -2);
+            return;
+        }
         EhClient client = EhApplication.getEhClient(activity);
         EhRequest request = new EhRequest();
         request.setMethod(EhClient.METHOD_ADD_FAVORITES);

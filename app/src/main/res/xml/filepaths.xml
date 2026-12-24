@@ -14,11 +14,8 @@
   ~ limitations under the License.
   -->
 
-<path xmlns:android="http://schemas.android.com/apk/res/android">
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <root-path
-        name="root"
-        path="" />
     <files-path
         name="files"
         path="EhViewer/files" />
@@ -38,5 +35,8 @@
     <external-cache-path
         name="external_cache_path"
         path="EhViewer/temp/cache" />
+    <external-cache-path
+        name="user_image_cache"
+        path="." />
     <cache-path name="updates" path="updates/" />
-</path>
+</paths>

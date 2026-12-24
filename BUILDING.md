@@ -1,4 +1,4 @@
-# Building Hitomi 1.2.2
+# Building Hitomi 1.2.3
 
 The combined work is distributed under the GNU General Public License,
 version 3. Individual components retain their copyright and license notices.

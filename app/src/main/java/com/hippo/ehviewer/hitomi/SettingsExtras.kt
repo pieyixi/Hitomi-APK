@@ -29,7 +29,12 @@ object SettingsExtras {
             fragment.lifecycleScope.launch {
                 val dialog = ProgressDialog(context).apply { setMessage("正在处理本地备份…"); setCancelable(false); show() }
                 val result = try { runCatching { operation() }.also { if (it.exceptionOrNull() is kotlinx.coroutines.CancellationException) throw it.exceptionOrNull()!! } }
-                    finally { dialog.dismiss() }
+                    finally {
+                        val host = fragment.activity
+                        if (dialog.isShowing && (host == null || (!host.isFinishing && !host.isDestroyed))) {
+                            runCatching { dialog.dismiss() }
+                        }
+                    }
                 if (fragment.isAdded) {
                     fragment.requireActivity().setResult(Activity.RESULT_OK)
                     result.fold({ Toast.makeText(context, success, Toast.LENGTH_LONG).show() }, { error ->

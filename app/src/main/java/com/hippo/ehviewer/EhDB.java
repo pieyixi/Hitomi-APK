@@ -109,8 +109,11 @@ public class EhDB {
 
     private static void upgradeDB(SQLiteDatabase db, int oldVersion) {
         switch (oldVersion) {
-//            case 1: // 1 to 2, add FILTER
-//                FilterDao.createTable(db, true);
+            case 1: // 1 to 2, add FILTER
+                db.execSQL("CREATE TABLE IF NOT EXISTS \"FILTER\" (" +
+                        "\"_id\" INTEGER PRIMARY KEY ," +
+                        "\"MODE\" INTEGER NOT NULL ," +
+                        "\"TEXT\" TEXT);");
             case 2: // 2 to 3, add ENABLE column to table FILTER
                 db.execSQL("CREATE TABLE " + "\"FILTER2\" (" +
                         "\"_id\" INTEGER PRIMARY KEY ," +
@@ -148,6 +151,7 @@ public class EhDB {
                         "\"ANGRYWITH\" TEXT," + // 3: angrywith
                         "\"ADD_TIME\" TEXT," + // 4: add_time
                         "\"MODE\" INTEGER);");
+                db.execSQL("CREATE INDEX IF NOT EXISTS IDX_Black_List_BADGAYNAME ON \"Black_List\" (\"BADGAYNAME\" ASC);");
             case 5:
                 db.execSQL("DROP TABLE IF EXISTS \"Gallery_Tags\"");
                 db.execSQL("CREATE TABLE " + "\"Gallery_Tags\" (" + //
@@ -667,7 +671,7 @@ public class EhDB {
 
     public static synchronized boolean inBlackList(String Badgayname) {
         BlackListDao dao = sDaoSession.getBlackListDao();
-        return dao.queryRaw("where Badgayname ='" + Badgayname + "'").size() != 0;
+        return !dao.queryRaw("where BADGAYNAME = ?", Badgayname).isEmpty();
     }
 
     public static synchronized void insertBlackList(BlackList blackList) {
@@ -696,12 +700,12 @@ public class EhDB {
 
     public static synchronized boolean inGalleryTags(long gid) {
         GalleryTagsDao dao = sDaoSession.getGalleryTagsDao();
-        return dao.queryRaw("where gid =" + gid).size() != 0;
+        return !dao.queryRaw("where GID = ?", Long.toString(gid)).isEmpty();
     }
 
     public static synchronized GalleryTags queryGalleryTags(long gid) {
         GalleryTagsDao dao = sDaoSession.getGalleryTagsDao();
-        List<GalleryTags> list = dao.queryRaw("where gid =" + gid);
+        List<GalleryTags> list = dao.queryRaw("where GID = ?", Long.toString(gid));
         if (list.isEmpty()) {
             return null;
         }
@@ -944,6 +948,10 @@ public class EhDB {
                     return false;
                 if (!copyDao(sDaoSession.getFilterDao(), exportSession.getFilterDao()))
                     return false;
+                if (!copyDao(sDaoSession.getBlackListDao(), exportSession.getBlackListDao()))
+                    return false;
+                if (!copyDao(sDaoSession.getGalleryTagsDao(), exportSession.getGalleryTagsDao()))
+                    return false;
             }
 
             // Copy export db to data dir
@@ -1054,15 +1062,26 @@ public class EhDB {
             List<BlackList> blackList = session.getBlackListDao().queryBuilder().list();
             List<BlackList> currentBlackList = sDaoSession.getBlackListDao().queryBuilder().list();
             for (BlackList black : blackList) {
-                if (!currentBlackList.contains(black)) {
+                boolean exists = false;
+                for (BlackList existing : currentBlackList) {
+                    if (ObjectUtils.equal(existing.badgayname, black.badgayname)
+                            && ObjectUtils.equal(existing.reason, black.reason)
+                            && ObjectUtils.equal(existing.angrywith, black.angrywith)
+                            && ObjectUtils.equal(existing.add_time, black.add_time)
+                            && ObjectUtils.equal(existing.mode, black.mode)) {
+                        exists = true;
+                        break;
+                    }
+                }
+                if (!exists) {
                     insertBlackList(black);
+                    currentBlackList.add(black);
                 }
             }
 
             List<GalleryTags> galleryTagsList = session.getGalleryTagsDao().queryBuilder().list();
-            List<GalleryTags> currentGalleryTags = sDaoSession.getGalleryTagsDao().queryBuilder().list();
             for (GalleryTags tags : galleryTagsList) {
-                if (!currentGalleryTags.contains(tags)) {
+                if (sDaoSession.getGalleryTagsDao().load(tags.gid) == null) {
                     insertGalleryTags(tags);
                 }
             }

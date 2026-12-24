@@ -497,7 +497,7 @@ public class GalleryDetailScene extends BaseScene implements View.OnClickListene
         }
         outState.putLong(KEY_GID, mGid);
         if (mToken != null) {
-            outState.putString(KEY_TOKEN, mAction);
+            outState.putString(KEY_TOKEN, mToken);
         }
         if (mGalleryDetail != null) {
             outState.putParcelable(KEY_GALLERY_DETAIL, mGalleryDetail);
@@ -1084,6 +1084,9 @@ public class GalleryDetailScene extends BaseScene implements View.OnClickListene
     }
 
     private void bindReadProgress(GalleryInfo info) {
+        if (info == null) {
+            return;
+        }
         if (mContext == null) {
             mContext = getEHContext();
             if (mContext == null) {

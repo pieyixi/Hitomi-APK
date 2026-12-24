@@ -121,16 +121,16 @@ public class GalleryPreviewsScene extends ToolbarScene implements EasyRecyclerVi
 
     @Override
     public void onSaveInstanceState(@NonNull Bundle outState) {
-//        super.onSaveInstanceState(outState);
+        super.onSaveInstanceState(outState);
 
-//        boolean hasFirstRefresh;
-//        if (mHelper != null && 1 == mHelper.getShownViewIndex()) {
-//            hasFirstRefresh = false;
-//        } else {
-//            hasFirstRefresh = mHasFirstRefresh;
-//        }
-//        outState.putBoolean(KEY_HAS_FIRST_REFRESH, hasFirstRefresh);
-//        outState.putParcelable(KEY_GALLERY_INFO, mGalleryInfo);
+        boolean hasFirstRefresh;
+        if (mHelper != null && 1 == mHelper.getShownViewIndex()) {
+            hasFirstRefresh = false;
+        } else {
+            hasFirstRefresh = mHasFirstRefresh;
+        }
+        outState.putBoolean(KEY_HAS_FIRST_REFRESH, hasFirstRefresh);
+        outState.putParcelable(KEY_GALLERY_INFO, mGalleryInfo);
     }
 
     @Nullable
@@ -244,8 +244,8 @@ public class GalleryPreviewsScene extends ToolbarScene implements EasyRecyclerVi
                     intent.setAction(GalleryActivity.ACTION_EH);
                     intent.putExtra(GalleryActivity.DATA_IN_EVENT, true);
 //                    intent.putExtra(GalleryActivity.KEY_PAGE, p.getPosition());
-                    startActivity(intent);
                     EventBus.getDefault().postSticky(new GalleryActivityEvent(p.getPosition(), mGalleryInfo));
+                    startActivity(intent);
                 } catch (RuntimeException e) {
                     Analytics.recordException(e);
                 }

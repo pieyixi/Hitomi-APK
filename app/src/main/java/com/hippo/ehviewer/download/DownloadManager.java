@@ -591,16 +591,12 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
 
         // Add to label download list
         LinkedList<DownloadInfo> list = getInfoListForLabel(info.label);
-        if (!mLabelCountMap.containsKey(label)) {
-            mLabelCountMap.put(label, 1L);
-        } else {
-            long value = mLabelCountMap.get(label) + 1L;
-            mLabelCountMap.put(label, value);
-        }
         if (list == null) {
             Log.e(TAG, "Can't find download info list with label: " + label);
             return;
         }
+        Long currentCount = mLabelCountMap.get(label);
+        mLabelCountMap.put(label, currentCount == null ? 1L : currentCount + 1L);
         list.addFirst(info);
 
         // Add to all download list and map
@@ -640,11 +636,18 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
             Log.e(TAG, "Can't find download info list with label: " + label);
             return;
         }
+        Long currentCount = mLabelCountMap.get(label);
+        mLabelCountMap.put(label, currentCount == null ? 1L : currentCount + 1L);
         list.addFirst(info);
 
         // Save to
-        EhDB.putDownloadInfo(info);
+        mAllInfoList.addFirst(info);
         mAllInfoMap.put(galleryInfo.gid, info);
+        EhDB.putDownloadInfo(info);
+
+        for (DownloadInfoListener l : mDownloadInfoListeners) {
+            l.onAdd(info, list, list.size() - 1);
+        }
     }
 
 
@@ -1364,12 +1367,17 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
                     int downloadingCount = 0;
                     long downloadingContentLengthSum = 0;
                     long totalSize = 0;
-                    for (int i = 0, n = Math.max(mContentLengthMap.size(), mReceivedSizeMap.size()); i < n; i++) {
+                    for (int i = 0, n = mContentLengthMap.size(); i < n; i++) {
+                        int key = mContentLengthMap.keyAt(i);
                         long contentLength = mContentLengthMap.valueAt(i);
-                        long receivedSize = mReceivedSizeMap.valueAt(i);
+                        if (contentLength <= 0) {
+                            continue;
+                        }
+                        int receivedIndex = mReceivedSizeMap.indexOfKey(key);
+                        long receivedSize = receivedIndex >= 0 ? mReceivedSizeMap.valueAt(receivedIndex) : 0L;
                         downloadingCount++;
                         downloadingContentLengthSum += contentLength;
-                        totalSize += contentLength - receivedSize;
+                        totalSize += Math.max(0L, contentLength - receivedSize);
                     }
                     if (downloadingCount != 0) {
                         totalSize += downloadingContentLengthSum * (info.total - info.downloaded - downloadingCount) / downloadingCount;

@@ -581,8 +581,8 @@ class FavoritesScene : BaseScene(), EasyRecyclerView.OnItemClickListener,
             }
 
             // Ensure outOfCustomChoiceMode to avoid error
-            if (mRecyclerView != null) {
-                mRecyclerView!!.isInCustomChoice()
+            if (mRecyclerView != null && mRecyclerView!!.isInCustomChoice()) {
+                mRecyclerView!!.outOfCustomChoiceMode()
             }
 
             exitSearchMode(true)
@@ -1078,7 +1078,7 @@ class FavoritesScene : BaseScene(), EasyRecyclerView.OnItemClickListener,
         if (mHelper != null && mSearchBarMover != null &&
             mHelper!!.isCurrentTask(taskId)
         ) {
-            if (mFavCatArray != null && mFavCatArray != null) {
+            if (mFavCatArray != null) {
                 System.arraycopy(result.catArray, 0, mFavCatArray!!, 0, 10)
             }
 
@@ -1597,6 +1597,9 @@ class FavoritesScene : BaseScene(), EasyRecyclerView.OnItemClickListener,
                     gInfoL = EhDB.getAllLocalFavorites()
                 } else {
                     gInfoL = EhDB.searchLocalFavorites(keyword)
+                }
+                if (gInfoL.isNullOrEmpty()) {
+                    return null
                 }
                 return gInfoL.get((Math.random() * gInfoL.size).toInt())
             }

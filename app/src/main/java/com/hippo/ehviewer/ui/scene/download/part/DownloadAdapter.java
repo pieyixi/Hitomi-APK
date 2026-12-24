@@ -241,7 +241,7 @@ public class DownloadAdapter extends RecyclerView.Adapter<DownloadAdapter.Downlo
 
             if (!newCategoryText.equals(category.getText())) {
                 category.setText(newCategoryText);
-                category.setBackgroundColor(EhUtils.getCategoryColor(info.category));
+                category.setBackgroundColor(categoryColor);
             }
             bindForState(holder, info);
 
@@ -419,8 +419,11 @@ public class DownloadAdapter extends RecyclerView.Adapter<DownloadAdapter.Downlo
         try {
             // 设置RecyclerView为软件渲染模式以避免硬件位图问题
             if (mCallback.getRecyclerView() != null) {
-                movedItem = mCallback.getRecyclerView().getChildAt(position);
-                movedItem.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+                RecyclerView.ViewHolder holder = mCallback.getRecyclerView().findViewHolderForAdapterPosition(position);
+                movedItem = holder != null ? holder.itemView : null;
+                if (movedItem != null) {
+                    movedItem.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+                }
                 Log.d("DownloadAdapter", "onItemDragStarted: " + position);
             }
         } catch (Exception e) {
@@ -449,8 +452,12 @@ public class DownloadAdapter extends RecyclerView.Adapter<DownloadAdapter.Downlo
                 if (movedItem != null) {
                     movedItem.setLayerType(View.LAYER_TYPE_HARDWARE, null);
                     Log.d("DownloadAdapter", "movedItem: " + movedItem);
+                    movedItem = null;
                 } else {
-                    recyclerView.getChildAt(toPosition).setLayerType(View.LAYER_TYPE_HARDWARE, null);
+                    RecyclerView.ViewHolder holder = recyclerView.findViewHolderForAdapterPosition(toPosition);
+                    if (holder != null) {
+                        holder.itemView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+                    }
                     Log.d("DownloadAdapter", "onItemDragFinished: " + toPosition);
                 }
 

@@ -250,9 +250,11 @@
     <style name="AppTheme.Settings.Black" parent="AppTheme.Black" />
 
     <style name="SplashTheme" parent="BaseTheme.Dark">
+        <!--
         ==========
         启动页属性
         ==========
+        -->
         <item name="android:windowBackground">@color/grey_850</item>
         <item name="windowNoTitle">true</item>
         <item name="android:windowFullscreen">true</item>

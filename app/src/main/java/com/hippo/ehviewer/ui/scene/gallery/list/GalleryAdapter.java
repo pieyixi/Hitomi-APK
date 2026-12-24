@@ -67,6 +67,7 @@ abstract class GalleryAdapter extends RecyclerView.Adapter<GalleryHolder> {
     private final RecyclerView mRecyclerView;
     private final AutoStaggeredGridLayoutManager mLayoutManager;
     private final int mPaddingTopSB;
+    private final int mInitialPaddingTop;
     private MarginItemDecoration mListDecoration;
     private MarginItemDecoration mGirdDecoration;
     private final int mListThumbWidth;
@@ -87,6 +88,7 @@ abstract class GalleryAdapter extends RecyclerView.Adapter<GalleryHolder> {
         mRecyclerView = recyclerView;
         mLayoutManager = new AutoStaggeredGridLayoutManager(0, StaggeredGridLayoutManager.VERTICAL);
         mPaddingTopSB = resources.getDimensionPixelOffset(R.dimen.gallery_padding_top_search_bar);
+        mInitialPaddingTop = recyclerView.getPaddingTop();
         mShowFavourited = showFavourited;
 
         mRecyclerView.setAdapter(this);
@@ -104,7 +106,7 @@ abstract class GalleryAdapter extends RecyclerView.Adapter<GalleryHolder> {
 
     private void adjustPaddings() {
         RecyclerView recyclerView = mRecyclerView;
-        recyclerView.setPadding(recyclerView.getPaddingLeft(), recyclerView.getPaddingTop() + mPaddingTopSB,
+        recyclerView.setPadding(recyclerView.getPaddingLeft(), mInitialPaddingTop + mPaddingTopSB,
                 recyclerView.getPaddingRight(), recyclerView.getPaddingBottom());
     }
 
@@ -203,6 +205,7 @@ abstract class GalleryAdapter extends RecyclerView.Adapter<GalleryHolder> {
         if (null == gi) {
             return;
         }
+        holder.boundGid = gi.gid;
 
         if (gi.thumb == null) holder.thumb.unload();
         switch (mType) {
@@ -222,19 +225,25 @@ abstract class GalleryAdapter extends RecyclerView.Adapter<GalleryHolder> {
                     holder.pages.setText(null);
                     holder.pages.setVisibility(View.GONE);
                 } else {
-                    executor.submit(()->{
-                        int startPage = SpiderQueen.findStartPage(mInflater.getContext(), gi);
-                        handler.post(()->{
-                            String text;
-                            if (startPage > 0) {
-                                text = startPage + 1 + "/" + gi.pages + "P";
-                                holder.pages.setText(text);
-                            } else {
-                                text = "0/" + gi.pages + "P";
-                                holder.pages.setText(text);
-                            }
+                    final long boundGid = gi.gid;
+                    if (Settings.getShowReadProgress()) {
+                        executor.submit(()->{
+                            int startPage = SpiderQueen.findStartPage(mInflater.getContext(), gi);
+                            handler.post(()->{
+                                if (holder.boundGid != boundGid) {
+                                    return;
+                                }
+                                String text;
+                                if (startPage > 0) {
+                                    text = startPage + 1 + "/" + gi.pages + "P";
+                                    holder.pages.setText(text);
+                                } else {
+                                    text = "0/" + gi.pages + "P";
+                                    holder.pages.setText(text);
+                                }
+                            });
                         });
-                    });
+                    }
                     holder.pages.setText(new StringBuffer(gi.pages + "P"));
                     holder.pages.setVisibility(View.VISIBLE);
                 }
@@ -271,6 +280,7 @@ abstract class GalleryAdapter extends RecyclerView.Adapter<GalleryHolder> {
     }
 
     @Override public void onViewRecycled(@NonNull GalleryHolder holder) {
+        holder.boundGid = -1L;
         holder.thumb.unload();
         super.onViewRecycled(holder);
     }
