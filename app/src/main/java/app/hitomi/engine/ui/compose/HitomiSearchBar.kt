@@ -110,6 +110,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -754,6 +755,17 @@ fun HitomiSearchBar(
     val editing = state == HitomiSearchBarState.SEARCH || state == HitomiSearchBarState.FILTERS
     var editorInputActive by remember { mutableStateOf(false) }
     var editorHasOpened by remember { mutableStateOf(false) }
+    var languageMenuExpanded by remember { mutableStateOf(false) }
+    var languageMenuDismissedAt by remember { mutableLongStateOf(0L) }
+    val setLanguageMenuExpanded: (Boolean) -> Unit = { value ->
+        if (!value && languageMenuExpanded) {
+            languageMenuDismissedAt = android.os.SystemClock.uptimeMillis()
+        }
+        languageMenuExpanded = value
+    }
+    LaunchedEffect(state, screenCovered) {
+        if (state != HitomiSearchBarState.SEARCH || screenCovered) setLanguageMenuExpanded(false)
+    }
     val imeLifecycle = LocalSearchImeLifecycle.current
     val imeExitFinished = if (android.os.Build.VERSION.SDK_INT >= 30 && imeLifecycle != null) {
         !imeLifecycle.visible && !imeLifecycle.animating
@@ -789,8 +801,11 @@ fun HitomiSearchBar(
         if (resumeRetiredInput) softwareKeyboard?.show()
     }
 
-    LaunchedEffect(state, screenCovered) {
+    LaunchedEffect(screenCovered) {
         if (screenCovered && !retiringEditor) focusManager.clearFocus(force = true)
+    }
+
+    LaunchedEffect(state) {
         if (isFocused && topOffset != 0) {
             AnimationState(Int.VectorConverter, topOffset).animateTo(0) {
                 onTopOffsetChange(value)
@@ -844,7 +859,14 @@ fun HitomiSearchBar(
 
         Scrim(
             color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f),
-            onDismiss = { updateState(HitomiSearchBarState.NORMAL) },
+            onDismiss = {
+                val justDismissed = android.os.SystemClock.uptimeMillis() - languageMenuDismissedAt < 450L
+                if (languageMenuExpanded) {
+                    setLanguageMenuExpanded(false)
+                } else if (!justDismissed) {
+                    updateState(HitomiSearchBarState.NORMAL)
+                }
+            },
             visible = isFocused,
         )
 
@@ -950,14 +972,19 @@ fun HitomiSearchBar(
 
                     SearchCardFooter(
                         onHistoryClick = {
+                            setLanguageMenuExpanded(false)
                             updateState(HitomiSearchBarState.HISTORY)
                         },
                         onFiltersClick = {
+                            setLanguageMenuExpanded(false)
                             updateState(if (blocking) HitomiSearchBarState.SEARCH else HitomiSearchBarState.FILTERS)
                         },
                         onClearClick = controller::clear,
                         clearEnabled = !controller.isEmpty,
                         blocking = blocking,
+                        active = !parked && !screenCovered,
+                        languageMenuExpanded = languageMenuExpanded,
+                        onLanguageMenuExpandedChange = setLanguageMenuExpanded,
                     )
                 }
                 }

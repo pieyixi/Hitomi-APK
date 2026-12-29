@@ -72,13 +72,14 @@ public class EhProxySelector extends ProxySelector {
         String ip = Settings.getProxyIp();
         int port = Settings.getProxyPort();
         if (!TextUtils.isEmpty(ip) && InetValidator.isValidInetPort(port)) {
-          InetAddress inetAddress = InetAddress.getByName(ip);
-          SocketAddress socketAddress = new InetSocketAddress(inetAddress, port);
+          SocketAddress socketAddress = InetSocketAddress.createUnresolved(ip, port);
           return Collections.singletonList(new Proxy(type == TYPE_HTTP ? Proxy.Type.HTTP : Proxy.Type.SOCKS, socketAddress));
         }
       } catch (Throwable t) {
         ExceptionUtils.throwIfFatal(t);
       }
+      // Fail closed rather than silently leaking traffic directly when manual proxy is invalid.
+      return Collections.emptyList();
     }
 
     if (delegation != null) {

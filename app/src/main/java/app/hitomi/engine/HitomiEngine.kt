@@ -39,6 +39,10 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.request.HttpRequestPipeline
 import io.ktor.http.HttpHeaders
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
@@ -105,6 +109,7 @@ private const val BROWSER_USER_AGENT =
 
 /** okhttp's own default, restored whenever the preference is cleared. */
 private const val DEFAULT_MAX_REQUESTS = 64
+private const val MAX_REQUESTS_PER_HOST = 16
 
 private const val HTTP_CACHE_SIZE = 50L * 1024 * 1024
 
@@ -154,22 +159,48 @@ fun setProxy(proxyInfo: ProxyInfo) {
  * okhttp dispatcher, so it takes effect without rebuilding anything.
  */
 fun setMaxConcurrentRequests(max: Int) {
-    okHttp.dispatcher.maxRequests = if (max <= 0) DEFAULT_MAX_REQUESTS else max
+    val effective = if (max <= 0) DEFAULT_MAX_REQUESTS else max
+    okHttp.dispatcher.maxRequests = effective
+    okHttp.dispatcher.maxRequestsPerHost = effective.coerceAtMost(MAX_REQUESTS_PER_HOST)
 }
 
-private fun buildEngine(context: Context): OkHttpClient = OkHttpClient.Builder()
-    .sslSocketFactory(getSSLContext(context).socketFactory, trustManagerFor(context))
-    .readTimeout(0, TimeUnit.SECONDS)
-    .proxySelector(HitomiProxySelector)
-    .proxyAuthenticator { _, response ->
-        if (response.request.header("Proxy-Authorization") != null) return@proxyAuthenticator null
-        HitomiProxySelector.proxyInfo.credentials?.let { (username, password) ->
-            response.request.newBuilder()
-                .header("Proxy-Authorization", Credentials.basic(username, password))
-                .build()
+fun createProxyAuthenticator(): okhttp3.Authenticator = okhttp3.Authenticator { route, response ->
+    if (response.request.header("Proxy-Authorization") != null) return@Authenticator null
+    val proxy = route?.proxy ?: return@Authenticator null
+    if (proxy.type() != Proxy.Type.HTTP) return@Authenticator null
+    // Only send credentials to our explicitly configured HTTP proxy (never to a system proxy).
+    if (HitomiProxySelector.nativeSelector != null) {
+        if (app.hitomi.Settings.getProxyType() != app.hitomi.EhProxySelector.TYPE_HTTP) return@Authenticator null
+        val addr = proxy.address() as? java.net.InetSocketAddress ?: return@Authenticator null
+        val configuredHost = app.hitomi.Settings.getProxyIp()
+        val configuredPort = app.hitomi.Settings.getProxyPort()
+        if (addr.port != configuredPort || !addr.hostString.equals(configuredHost, ignoreCase = true)) {
+            return@Authenticator null
         }
+    } else if (HitomiProxySelector.proxyInfo.type != Proxy.Type.HTTP) {
+        return@Authenticator null
     }
-    .build()
+    HitomiProxySelector.proxyInfo.credentials?.let { (username, password) ->
+        response.request.newBuilder()
+            .header("Proxy-Authorization", Credentials.basic(username, password))
+            .build()
+    }
+}
+
+private fun buildEngine(context: Context): OkHttpClient {
+    val keyStore = keyStoreWithISRGRoot(context)
+    val tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(keyStore) }
+    val trustManager = tmf.trustManagers.filterIsInstance<X509TrustManager>().first()
+    val sslContext = SSLContext.getInstance("TLS").apply { init(null, tmf.trustManagers, SecureRandom()) }
+    return OkHttpClient.Builder()
+        .sslSocketFactory(sslContext.socketFactory, trustManager)
+        .connectTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .writeTimeout(30, TimeUnit.SECONDS)
+        .proxySelector(HitomiProxySelector)
+        .proxyAuthenticator(createProxyAuthenticator())
+        .build()
+}
 
 private fun buildClient(okHttpEngine: OkHttpClient): HttpClient = HttpClient(OkHttp) {
     expectSuccess = false
@@ -211,13 +242,14 @@ private fun keyStoreWithISRGRoot(context: Context): KeyStore {
 
     keyStore.setCertificateEntry("isrgrootx1", certificate)
 
+    var certIndex = 0
     TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
         .apply { init(null as KeyStore?) }
         .trustManagers
         .filterIsInstance<X509TrustManager>()
         .forEach { trustManager ->
             trustManager.acceptedIssuers.forEach { acceptedIssuer ->
-                keyStore.setCertificateEntry(acceptedIssuer.subjectDN.name, acceptedIssuer)
+                keyStore.setCertificateEntry("sys_${certIndex++}_${acceptedIssuer.serialNumber}", acceptedIssuer)
             }
         }
 
@@ -286,7 +318,19 @@ open class HitomiEngine : Application(), SingletonImageLoader.Factory {
 
         preferences = getSharedPreferences("${packageName}_preferences", MODE_PRIVATE)
 
-        settings.init(this)
+        // Load all 8 DataStore files in parallel instead of 8 sequential main-thread blocks.
+        runBlocking(Dispatchers.IO) {
+            listOf(
+                async { settings.initAsync(this@HitomiEngine) },
+                async { histories.initAsync(this@HitomiEngine) },
+                async { favorites.initAsync(this@HitomiEngine) },
+                async { favoriteTags.initAsync(this@HitomiEngine) },
+                async { readLater.initAsync(this@HitomiEngine) },
+                async { searchHistory.initAsync(this@HitomiEngine) },
+                async { watchlist.initAsync(this@HitomiEngine) },
+                async { searchState.initAsync(this@HitomiEngine) },
+            ).awaitAll()
+        }
 
         DefaultQuery.init()
 
@@ -317,14 +361,6 @@ open class HitomiEngine : Application(), SingletonImageLoader.Factory {
                 .build()
         )
         thread { File(cacheDir, "hitomi-http").deleteRecursively() }
-
-        histories.init(this)
-        favorites.init(this)
-        favoriteTags.init(this)
-        readLater.init(this)
-        searchHistory.init(this)
-        watchlist.init(this)
-        searchState.init(this)
 
         WatchlistWorker.sync(this)
 

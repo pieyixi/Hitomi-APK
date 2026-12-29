@@ -16,13 +16,13 @@ import app.hitomi.dao.GalleryTags;
 import app.hitomi.download.DownloadManager;
 import app.hitomi.spider.SpiderDen;
 import app.hitomi.core.unifile.UniFile;
+import app.hitomi.core.util.IoThreadPoolExecutor;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 public class DownloadListInfosExecutor {
     private static final int sortByIdAsc = 1;
@@ -37,7 +37,7 @@ public class DownloadListInfosExecutor {
 
     private final String TAG = "DownloadSearchingExecutor";
 
-    ExecutorService service = Executors.newSingleThreadExecutor();
+    ExecutorService service = IoThreadPoolExecutor.Companion.getInstance();
     Handler handler = new Handler(Looper.getMainLooper());
 
     private DownloadSearchCallback mDownloadSearchCallback;

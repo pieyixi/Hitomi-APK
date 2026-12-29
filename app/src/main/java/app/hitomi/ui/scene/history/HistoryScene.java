@@ -169,6 +169,7 @@ public class HistoryScene extends ToolbarScene
     @Override
     public void onDestroyView() {
         historyGeneration++;
+        historyUi.removeCallbacksAndMessages(null);
         super.onDestroyView();
 
         if (null != mLazyList) {
@@ -187,7 +188,21 @@ public class HistoryScene extends ToolbarScene
         mAdapter = null;
     }
 
-    @Override public void onResume() { super.onResume(); if (mRecyclerView != null) updateLazyList(); }
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (mRecyclerView != null) {
+            RecyclerView.LayoutManager lm = mRecyclerView.getLayoutManager();
+            if (lm instanceof AutoStaggeredGridLayoutManager) {
+                Context ctx = getEHContext();
+                if (ctx != null) {
+                    ((AutoStaggeredGridLayoutManager) lm).setColumnSize(
+                            ctx.getResources().getDimensionPixelOffset(Settings.getDetailSizeResId()));
+                }
+            }
+            updateLazyList();
+        }
+    }
 
     private void updateLazyList() {
         final int generation = ++historyGeneration;
@@ -231,7 +246,11 @@ public class HistoryScene extends ToolbarScene
     }
 
     private void showClearAllDialog() {
-        new AlertDialog.Builder(getEHContext())
+        Context context = getEHContext();
+        if (context == null) {
+            return;
+        }
+        new AlertDialog.Builder(context)
                 .setMessage(R.string.clear_all_history)
                 .setPositiveButton(R.string.clear_all, new DialogInterface.OnClickListener() {
                     @Override
@@ -266,13 +285,17 @@ public class HistoryScene extends ToolbarScene
 
     @Override
     public boolean onItemClick(EasyRecyclerView parent, View view, int position, long id) {
-        if (null == mLazyList) {
+        if (null == mLazyList || position < 0 || position >= mLazyList.size()) {
             return false;
         }
 
+        HistoryInfo item = mLazyList.get(position);
+        if (item == null) {
+            return false;
+        }
         Bundle args = new Bundle();
         args.putString(GalleryDetailScene.KEY_ACTION, GalleryDetailScene.ACTION_GALLERY_INFO);
-        args.putParcelable(GalleryDetailScene.KEY_GALLERY_INFO, mLazyList.get(position));
+        args.putParcelable(GalleryDetailScene.KEY_GALLERY_INFO, item);
         Announcer announcer = new Announcer(GalleryDetailScene.class).setArgs(args);
         startScene(announcer);
         return true;
@@ -282,11 +305,14 @@ public class HistoryScene extends ToolbarScene
     public boolean onItemLongClick(EasyRecyclerView parent, View view, int position, long id) {
         final Context context = getEHContext();
         final MainActivity activity = getActivity2();
-        if (null == context || null == activity || null == mLazyList) {
+        if (null == context || null == activity || null == mLazyList || position < 0 || position >= mLazyList.size()) {
             return false;
         }
 
         final GalleryInfo gi = mLazyList.get(position);
+        if (gi == null) {
+            return false;
+        }
         new AlertDialog.Builder(context)
                 .setTitle(EhUtils.getSuitableTitle(gi))
                 .setItems(R.array.gallery_list_menu_entries, new DialogInterface.OnClickListener() {
@@ -358,10 +384,11 @@ public class HistoryScene extends ToolbarScene
 
         @Override
         public long getItemId(int position) {
-            if (null == mLazyList) {
-                return super.getItemId(position);
+            if (null == mLazyList || position < 0 || position >= mLazyList.size()) {
+                return RecyclerView.NO_ID;
             } else {
-                return mLazyList.get(position).gid;
+                HistoryInfo info = mLazyList.get(position);
+                return info != null ? info.gid : RecyclerView.NO_ID;
             }
         }
 
@@ -379,12 +406,19 @@ public class HistoryScene extends ToolbarScene
 
         @Override
         public void onBindViewHolder(HistoryHolder holder, int position) {
-            if (null == mLazyList) {
+            if (null == mLazyList || position < 0 || position >= mLazyList.size()) {
                 return;
             }
 
             GalleryInfo gi = mLazyList.get(position);
-            holder.thumb.load(EhCacheKeyFactory.getThumbKey(gi.gid), gi.thumb);
+            if (gi == null) {
+                return;
+            }
+            if (gi.thumb != null) {
+                holder.thumb.load(EhCacheKeyFactory.getThumbKey(gi.gid), gi.thumb);
+            } else {
+                holder.thumb.unload();
+            }
             holder.title.setText(EhUtils.getSuitableTitle(gi));
             holder.uploader.setText(gi.uploader);
             TextView category = holder.category;
@@ -443,13 +477,15 @@ public class HistoryScene extends ToolbarScene
         @Override
         protected void onPerformAction() {
             super.onPerformAction();
-            if (null == mLazyList || null == mAdapter) {
+            if (null == mLazyList || null == mAdapter || mPosition < 0 || mPosition >= mLazyList.size()) {
                 return;
             }
 
             HistoryInfo info = mLazyList.get(mPosition);
-            EhDB.deleteHistoryInfo(info);
-            updateLazyList();
+            if (info != null) {
+                EhDB.deleteHistoryInfo(info);
+                updateLazyList();
+            }
         }
     }
 

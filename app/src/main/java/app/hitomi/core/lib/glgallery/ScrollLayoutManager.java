@@ -665,8 +665,8 @@ class ScrollLayoutManager extends GalleryView.LayoutManager {
                     mDeltaY = 0;
                 } else {
                     if (mIndex > 0) {
-                        mOffsetY = limit;
                         remainY = remainY + limit - mOffsetY;
+                        mOffsetY = limit;
                         // Offset one pixel to avoid infinite loop
                         ++mOffsetY;
                         ++remainY;
@@ -675,12 +675,13 @@ class ScrollLayoutManager extends GalleryView.LayoutManager {
                         mDeltaX = 0;
                         mDeltaY = 0;
                     } else {
+                        int oldOffsetY = mOffsetY;
                         if (mOffsetY != limit) {
                             mOffsetY = limit;
                             requestFill = true;
                         }
                         if (!fling) {
-                            overScrollEdge(0, remainY + limit - mOffsetY, x, y);
+                            overScrollEdge(0, remainY + limit - oldOffsetY, x, y);
                         }
                         remainY = 0;
                         result = true;

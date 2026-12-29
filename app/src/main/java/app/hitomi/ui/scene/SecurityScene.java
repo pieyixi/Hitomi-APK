@@ -113,6 +113,12 @@ public class SecurityScene extends SolidScene implements
         }
 
         if (isFingerprintAuthAvailable()) {
+            if (mFingerprintIcon != null) {
+                mFingerprintIcon.removeCallbacks(mResetFingerprintRunnable);
+                mFingerprintIcon.removeCallbacks(mHideFingerprintRunnable);
+                mFingerprintIcon.setVisibility(View.VISIBLE);
+                mFingerprintIcon.setImageResource(R.drawable.ic_fp_40px);
+            }
             mFingerprintCancellationSignal = new CancellationSignal();
             // The line below prevents the false positive inspection from Android Studio
             // noinspection ResourceType
@@ -120,6 +126,9 @@ public class SecurityScene extends SolidScene implements
                     new FingerprintManagerCompat.AuthenticationCallback() {
                         @Override
                         public void onAuthenticationError(int errMsgId, CharSequence errString) {
+                            if (errMsgId == 5 /* FINGERPRINT_ERROR_CANCELED */) {
+                                return;
+                            }
                             fingerprintError(true);
                         }
 
@@ -131,17 +140,10 @@ public class SecurityScene extends SolidScene implements
                         @Override
                         public void onAuthenticationSucceeded(
                                 FingerprintManagerCompat.AuthenticationResult result) {
-                            mFingerprintIcon.setImageResource(R.drawable.fingerprint_success);
-                            mFingerprintIcon.postDelayed(new Runnable() {
-                                @Override
-                                public void run() {
-                                    if (getEHContext() != null && isAdded()) {
-                                        startSceneForCheckStep(CHECK_STEP_SECURITY, getArguments());
-                                        finish();
-                                    }
-                                }
-                            }, SUCCESS_DELAY_MILLIS);
-
+                            if (mFingerprintIcon != null) {
+                                mFingerprintIcon.setImageResource(R.drawable.fingerprint_success);
+                                mFingerprintIcon.postDelayed(mUnlockSuccessRunnable, SUCCESS_DELAY_MILLIS);
+                            }
                         }
                     }, null);
         }
@@ -185,6 +187,12 @@ public class SecurityScene extends SolidScene implements
 
     @Override
     public void onDestroyView() {
+        if (mFingerprintIcon != null) {
+            mFingerprintIcon.removeCallbacks(mResetFingerprintRunnable);
+            mFingerprintIcon.removeCallbacks(mHideFingerprintRunnable);
+            mFingerprintIcon.removeCallbacks(mUnlockSuccessRunnable);
+            mFingerprintIcon = null;
+        }
         super.onDestroyView();
 
         mPatternView = null;
@@ -247,25 +255,44 @@ public class SecurityScene extends SolidScene implements
                 && SetSecurityActivity.hasEnrolledFingerprints(mFingerprintManager);
     }
 
-    private Runnable mResetFingerprintRunnable = new Runnable() {
+    private final Runnable mResetFingerprintRunnable = new Runnable() {
         @Override
         public void run() {
-            if (mFingerprintIcon != null)
+            if (mFingerprintIcon != null) {
                 mFingerprintIcon.setImageResource(R.drawable.ic_fp_40px);
+            }
+        }
+    };
+
+    private final Runnable mHideFingerprintRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (mFingerprintIcon != null) {
+                mFingerprintIcon.setVisibility(View.INVISIBLE);
+            }
+        }
+    };
+
+    private final Runnable mUnlockSuccessRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (getEHContext() != null && isAdded()) {
+                startSceneForCheckStep(CHECK_STEP_SECURITY, getArguments());
+                finish();
+            }
         }
     };
 
     private void fingerprintError(boolean unrecoverable) {
+        if (mFingerprintIcon == null) {
+            return;
+        }
         // Do not decrease mRetryTimes here since Android system will handle it :)
         mFingerprintIcon.setImageResource(R.drawable.fingerprint_error);
         mFingerprintIcon.removeCallbacks(mResetFingerprintRunnable);
+        mFingerprintIcon.removeCallbacks(mHideFingerprintRunnable);
         if (unrecoverable) {
-            mFingerprintIcon.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    mFingerprintIcon.setVisibility(View.INVISIBLE);
-                }
-            }, ERROR_TIMEOUT_MILLIS);
+            mFingerprintIcon.postDelayed(mHideFingerprintRunnable, ERROR_TIMEOUT_MILLIS);
         } else {
             mFingerprintIcon.postDelayed(mResetFingerprintRunnable, ERROR_TIMEOUT_MILLIS);
         }

@@ -103,7 +103,7 @@ class HitomiSearchOverlay(context: Context, private val viewId: Int, private val
         state = target
     }
     fun setQuery(value: String?) {
-        query = value?.let { Json.decodeFromString<SearchQuery>(it) }
+        query = value?.let { runCatching { Json.decodeFromString<SearchQuery>(it) }.getOrNull() }
         // 原生书签同时恢复筛选、每页数量与页码；不把这次恢复当成新筛选。
         appliedDataSettings = dataSettingsKey()
     }
@@ -189,7 +189,11 @@ class HitomiSearchOverlay(context: Context, private val viewId: Int, private val
                     state = state,
                     backRequest = backRequests,
                     onStateChange = ::setPanelState,
-                    onOpenGallery = callbacks::onOpenGallery,
+                    onOpenGallery = { id ->
+                        setPanelState(HitomiSearchBarState.NORMAL)
+                        invalidateBackdrop()
+                        callbacks.onOpenGallery(id)
+                    },
                     onExpandedChange = { expanded ->
                         callbacks.onSearchExpandedChange(expanded)
                     },

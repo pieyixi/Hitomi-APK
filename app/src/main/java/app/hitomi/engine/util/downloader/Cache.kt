@@ -20,7 +20,10 @@ package app.hitomi.engine.util.downloader
 
 import android.content.Context
 import android.content.ContextWrapper
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -105,27 +108,28 @@ data class Metadata(
     )
 }
 
-class Cache private constructor(context: Context, val galleryID: Int) : ContextWrapper(context) {
+class Cache private constructor(context: Context, val galleryID: Int) : ContextWrapper(context.applicationContext) {
     companion object {
-        val instances = ConcurrentHashMap<Int, Cache>()
-
-        fun getInstance(context: Context, galleryID: Int) =
-            instances[galleryID] ?: synchronized(this) {
-                instances[galleryID] ?: Cache(context, galleryID).also { instances[galleryID] = it }
+        private const val MAX_INSTANCES = 512
+        private val writeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        private val instances = object : LinkedHashMap<Int, Cache>(64, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, Cache>?): Boolean {
+                return size > MAX_INSTANCES
             }
+        }
+
+        @Synchronized
+        fun getInstance(context: Context, galleryID: Int): Cache =
+            instances[galleryID] ?: Cache(context.applicationContext, galleryID).also { instances[galleryID] = it }
 
         @Synchronized
         fun delete(context: Context, galleryID: Int) {
-            File(context.cacheDir, "imageCache/$galleryID").deleteRecursively()
-            instances.remove(galleryID)
+            instances.remove(galleryID)?.deleted = true
+            File(context.applicationContext.cacheDir, "imageCache/$galleryID").deleteRecursively()
         }
     }
 
     private val cacheDirForGallery = File(cacheDir, "imageCache/$galleryID")
-
-    init {
-        cacheDirForGallery.mkdirs()
-    }
 
     private fun metadataFile(): File = File(cacheDirForGallery, ".metadata")
 
@@ -140,28 +144,51 @@ class Cache private constructor(context: Context, val galleryID: Int) : ContextW
         }
     }.getOrNull() ?: Metadata()
 
-    var metadata = readMetadata()
+    @Volatile
+    private var loadedMetadata: Metadata? = null
 
-    private fun writeMetadata() {
+    @Volatile
+    private var deleted = false
+
+    private val writeMutex = Mutex()
+
+    private fun writeMetadata(data: Metadata) {
+        if (deleted) return
         val file = metadataFile()
         kotlin.runCatching {
             if (!cacheDirForGallery.isDirectory) cacheDirForGallery.mkdirs()
-            file.writeText(Json.encodeToString(metadata))
+            val encoded = Json.encodeToString(data)
+            val tmp = File(cacheDirForGallery, ".metadata.tmp")
+            tmp.writeText(encoded)
+            if (deleted) {
+                tmp.delete()
+                return@runCatching
+            }
+            if (!tmp.renameTo(file)) {
+                file.writeText(encoded)
+                tmp.delete()
+            }
         }
     }
 
     private val infoMutex = Mutex()
 
     suspend fun getGalleryInfo(): GalleryInfo = infoMutex.withLock {
-        metadata.galleryInfo
-            ?: withContext(Dispatchers.IO) {
-                hitomiClient.getGalleryInfo(galleryID).also {
-                    metadata.galleryInfo = it
-                    if (metadata.imageList == null) {
-                        metadata.imageList = MutableList(it.files.size) { null }
-                    }
-                    writeMetadata()
+        val existing = loadedMetadata?.galleryInfo
+        if (existing != null) return@withLock existing
+
+        withContext(Dispatchers.IO) {
+            val meta = loadedMetadata ?: readMetadata().also { loadedMetadata = it }
+            meta.galleryInfo ?: hitomiClient.getGalleryInfo(galleryID).also {
+                meta.galleryInfo = it
+                if (meta.imageList == null) {
+                    meta.imageList = MutableList(it.files.size) { null }
+                }
+                val snapshot = meta.copy(imageList = meta.imageList?.toMutableList())
+                writeScope.launch {
+                    writeMutex.withLock { writeMetadata(snapshot) }
                 }
             }
+        }
     }
 }

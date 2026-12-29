@@ -19,7 +19,7 @@ import android.os.Bundle
 import android.os.Parcelable
 import android.text.TextUtils
 import android.util.Log
-import com.google.firebase.crashlytics.FirebaseCrashlytics
+import app.hitomi.Analytics
 import app.hitomi.client.parser.GalleryDetailUrlParser
 import app.hitomi.client.parser.GalleryListUrlParser
 import app.hitomi.client.parser.GalleryPageUrlParser
@@ -36,11 +36,20 @@ object EhUrlOpener {
         if (TextUtils.isEmpty(url)) {
             return null
         }
+        val hitomiId = Regex("hitomi\\.la/(?:galleries|reader|manga|doujinshi|cg|gamecg|anime|imageset|g)/[^\\s#?]*?(\\d+)(?:\\.html|/)")
+            .find(url ?: "")?.groupValues?.getOrNull(1)?.toLongOrNull()
+        if (hitomiId != null && hitomiId > 0) {
+            val args = Bundle()
+            args.putString(GalleryDetailScene.KEY_ACTION, GalleryDetailScene.ACTION_GID_TOKEN)
+            args.putLong(GalleryDetailScene.KEY_GID, hitomiId)
+            args.putString(GalleryDetailScene.KEY_TOKEN, app.hitomi.integration.HitomiBridge.TOKEN)
+            return Announcer(GalleryDetailScene::class.java).setArgs(args)
+        }
         var listUrlBuilder: Parcelable? = null
         try{
             listUrlBuilder = GalleryListUrlParser.parse(url)
         }catch (e: Exception){
-            FirebaseCrashlytics.getInstance().recordException(e)
+            Analytics.recordException(e)
         }
         if (listUrlBuilder != null) {
             val args = Bundle()

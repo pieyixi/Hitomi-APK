@@ -44,10 +44,6 @@
         android:theme="@style/AppTheme.Dark"
         tools:ignore="UnusedAttribute">
         <profileable android:shell="true" />
-        <activity
-            android:name=".ui.TagSelectorActivity"
-            android:label="标签选择"
-            android:theme="@style/Theme.AppCompat.NoActionBar" />
         <uses-library
             android:name="org.apache.http.legacy"
             android:required="false" />
@@ -97,20 +93,21 @@
 
                 <data android:mimeType="text/plain" />
             </intent-filter>
-            <intent-filter android:label="@string/image_search">
-                <action android:name="android.intent.action.SEND" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-
-                <data android:mimeType="image/*" />
-            </intent-filter>
         </activity>
         <activity
             android:name=".ui.GalleryActivity"
             android:configChanges="screenSize|uiMode"
-            android:exported="true"
+            android:exported="false"
             android:launchMode="singleTask"
             android:theme="@style/AppTheme.Gallery">
+            <meta-data
+                android:name="com.samsung.android.support.REMOTE_ACTION"
+                android:resource="@xml/s_pen_actions" />
+        </activity>
+        <activity-alias
+            android:name=".ui.GalleryArchiveAlias"
+            android:exported="true"
+            android:targetActivity=".ui.GalleryActivity">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
 
@@ -155,23 +152,11 @@
                 <data android:pathPattern=".*\\.rar" />
                 <data android:pathPattern=".*\\.zip" />
             </intent-filter>
-            <intent-filter>
-                <action android:name="com.samsung.android.support.REMOTE_ACTION" />
-            </intent-filter>
-
-            <meta-data
-                android:name="com.samsung.android.support.REMOTE_ACTION"
-                android:resource="@xml/s_pen_actions" />
-        </activity>
+        </activity-alias>
         <activity
             android:name=".ui.SettingsActivity"
             android:configChanges="screenSize|uiMode"
             android:theme="@style/AppTheme.Settings.Dark" />
-        <activity
-            android:name=".ui.DirPickerActivity"
-            android:configChanges="screenSize|uiMode"
-            android:label="@string/dir_picker"
-            android:theme="@style/AppTheme.Toolbar.Dark" />
         <activity
             android:name=".ui.LicenseActivity"
             android:configChanges="screenSize|uiMode"
@@ -198,18 +183,17 @@
             android:name=".download.DownloadService"
             android:foregroundServiceType="dataSync"
             android:label="@string/download_service_label" />
-        <service
-            android:name=".download.ArchiverDownloadService"
-            android:foregroundServiceType="dataSync"
-            android:label="@string/archiver_download_service_label" />
+        <receiver
+            android:name=".download.DownloadClearReceiver"
+            android:exported="false" />
 
         <provider
-            android:name="app.hitomi.core.content.FileProvider"
+            android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data
-                android:name="app.hitomi.core.content.FILE_PROVIDER_PATHS"
+                android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/filepaths" />
         </provider>
     </application>

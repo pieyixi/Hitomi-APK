@@ -7,6 +7,8 @@ import app.hitomi.R
 import app.hitomi.client.data.GalleryInfo
 import app.hitomi.client.parser.GalleryListParser
 import app.hitomi.core.widget.ContentLayout
+import app.hitomi.core.widget.TrackLoadingBar
+import android.view.View
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -96,5 +98,48 @@ class FirstPageProgressTest {
         helper.onGetPageData(oldTask, result(), listOf(row(1), row(2)))
         assertEquals(listOf(3L), helper.data.map { it.gid })
         assertFalse(helper.hasPartialFirstPage())
+    }
+
+    @Test fun `footer pagination drives TrackLoadingBar visibility without text`() {
+        val context = ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.AppTheme_Dark)
+        val layout = ContentLayout(context)
+        val helper = Helper(context).also { layout.setHelper(it) }
+        val bar = layout.findViewById<View>(R.id.partial_page_progress)
+        assertTrue(bar is TrackLoadingBar)
+
+        helper.doGetData(ContentLayout.ContentHelper.TYPE_NEXT_PAGE_KEEP_POS, 1, ContentLayout.ContentHelper.REFRESH_TYPE_FOOTER)
+        assertEquals(View.VISIBLE, bar.visibility)
+
+        val task = helper.requestedTask
+        helper.onGetPageData(task, result(), listOf(row(10)))
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(200, java.util.concurrent.TimeUnit.MILLISECONDS)
+        assertEquals(View.GONE, bar.visibility)
+    }
+
+    @Test fun `pull-up at the last page stops without re-fetching or showing TrackLoadingBar`() {
+        val context = ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.AppTheme_Dark)
+        val layout = ContentLayout(context)
+        val helper = Helper(context).also { layout.setHelper(it) }
+        val bar = layout.findViewById<View>(R.id.partial_page_progress)
+
+        helper.firstRefresh()
+        val p0 = helper.requestedTask
+        val twoPages = GalleryListParser.Result().apply { pages = 2; nextPage = 1; resultCount = "50" }
+        helper.onGetPageData(p0, twoPages, listOf(row(1)))
+
+        helper.doGetData(ContentLayout.ContentHelper.TYPE_NEXT_PAGE_KEEP_POS, 1, ContentLayout.ContentHelper.REFRESH_TYPE_FOOTER)
+        val p1 = helper.requestedTask
+        val lastPage = GalleryListParser.Result().apply { pages = 2; nextPage = 2; resultCount = "50" }
+        helper.onGetPageData(p1, lastPage, listOf(row(2)))
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(200, java.util.concurrent.TimeUnit.MILLISECONDS)
+        assertEquals(View.GONE, bar.visibility)
+
+        // Simulate RefreshLayout pull-up callback at the end (mEndPage == mPages == 2)
+        helper.requestedTask = -1
+        val field = ContentLayout.ContentHelper::class.java.getDeclaredField("mOnRefreshListener").apply { isAccessible = true }
+        val listener = field.get(helper) as com.hippo.refreshlayout.RefreshLayout.OnRefreshListener
+        listener.onFooterRefresh()
+        assertEquals(-1, helper.requestedTask)
+        assertEquals(View.GONE, bar.visibility)
     }
 }

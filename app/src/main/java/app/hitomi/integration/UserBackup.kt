@@ -10,6 +10,7 @@ import androidx.preference.PreferenceManager
 import app.hitomi.EhDB
 import app.hitomi.dao.DaoMaster
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import app.hitomi.engine.bridge.HitomiData
@@ -24,7 +25,7 @@ object UserBackup {
         "detail_size" to "string", "thumb_size" to "string", "history_info_size" to "string",
         "show_jpn_title" to "boolean", "show_gallery_pages" to "boolean", "cellular_network_warning" to "boolean",
         "screen_rotation" to "string", "reading_direction" to "string", "page_scaling" to "string", "start_position" to "string",
-        "start_transfer_time" to "string", "keep_screen_on" to "boolean", "gallery_show_clock" to "boolean",
+        "start_transfer_time" to "int", "keep_screen_on" to "boolean", "gallery_show_clock" to "boolean",
         "gallery_show_progress" to "boolean", "gallery_show_battery" to "boolean", "gallery_show_page_interval" to "boolean",
         "volume_page" to "boolean", "reverse_volume_page" to "boolean", "reading_fullscreen" to "boolean",
         "custom_screen_lightness" to "boolean", "screen_lightness" to "int", "media_scan" to "boolean",
@@ -39,7 +40,14 @@ object UserBackup {
             when (preferenceTypes[key]) {
                 "string" -> require(value is String && value.length < 100)
                 "boolean" -> require(value is Boolean)
-                "int" -> require(value is Int && value in 0..255)
+                "int" -> {
+                    val intVal = when {
+                        value is Int -> value
+                        key == "start_transfer_time" && value is String -> value.toIntOrNull()
+                        else -> null
+                    }
+                    require(intVal != null && intVal in 0..255) { "设置数值不合法：$key" }
+                }
                 else -> require(false) { "备份包含不允许的设置：$key" }
             }
         }
@@ -83,7 +91,13 @@ object UserBackup {
                 check(EhDB.exportDB(context, file)) { "数据库导出失败" }
                 val preferences = JSONObject()
                 PreferenceManager.getDefaultSharedPreferences(context).all.forEach { (key, value) ->
-                    if (key in preferenceTypes) preferences.put(key, value)
+                    val type = preferenceTypes[key] ?: return@forEach
+                    val normalized = if (type == "int" && key == "start_transfer_time" && value is String) {
+                        value.toIntOrNull() ?: return@forEach
+                    } else {
+                        value
+                    }
+                    preferences.put(key, normalized)
                 }
                 validatePreferences(preferences)
                 val body = JSONObject().put("format", "hitomi-local-backup").put("version", 1)
@@ -119,18 +133,25 @@ object UserBackup {
                 file.writeBytes(db)
                 // 导入任何记录前检查完整性和全部 DAO 的列，防止损坏文件导入到一半。
                 validateDatabase(file)
-                val error = EhDB.importDB(context, file, Handler(Looper.getMainLooper()))
-                check(error == null) { error ?: "数据库导入失败" }
-                withContext(Dispatchers.Main) {
-                    HitomiData.importSearchData(search)
-                    for (favorite in EhDB.getAllLocalFavorites()) HitomiData.favorite(favorite.gid.toInt(), true)
-                    val editor = PreferenceManager.getDefaultSharedPreferences(context).edit()
-                    for (key in preferences.keys()) when (preferenceTypes[key]) {
-                        "string" -> editor.putString(key, preferences.getString(key))
-                        "boolean" -> editor.putBoolean(key, preferences.getBoolean(key))
-                        "int" -> editor.putInt(key, preferences.getInt(key))
+                withContext(NonCancellable) {
+                    val error = EhDB.importDB(context, file, Handler(Looper.getMainLooper()))
+                    check(error == null) { error ?: "数据库导入失败" }
+                    withContext(Dispatchers.Main) {
+                        app.hitomi.spider.SpiderQueen.clearStartPageCache()
+                        HitomiData.importSearchData(search)
+                        for (favorite in EhDB.getAllLocalFavorites()) HitomiData.favorite(favorite.gid.toInt(), true)
+                        val editor = PreferenceManager.getDefaultSharedPreferences(context).edit()
+                        for (key in preferences.keys()) when (preferenceTypes[key]) {
+                            "string" -> editor.putString(key, preferences.getString(key))
+                            "boolean" -> editor.putBoolean(key, preferences.getBoolean(key))
+                            "int" -> {
+                                val raw = preferences.get(key)
+                                val parsed = if (raw is Int) raw else raw.toString().toInt()
+                                editor.putInt(key, parsed)
+                            }
+                        }
+                        editor.apply()
                     }
-                    editor.apply()
                 }
             } finally { file.delete() }
         }

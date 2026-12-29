@@ -357,7 +357,7 @@ public class DownloadsScene extends ToolbarScene
         if (mPaginationIndicator == null || mList == null) {
             return;
         }
-        if (mList.size() < paginationSize || !canPagination) {
+        if (mList.size() <= paginationSize || !canPagination) {
             mPaginationIndicator.setVisibility(View.GONE);
             return;
         }
@@ -1247,13 +1247,22 @@ public class DownloadsScene extends ToolbarScene
         executor.execute();
     }
 
+    private boolean isIndexInCurrentPage(int listIndex) {
+        if (mList == null || !canPagination || mList.size() <= paginationSize) {
+            return listIndex >= 0 && (mList == null || listIndex < mList.size());
+        }
+        int start = pageSize * (indexPage - 1);
+        int end = Math.min(start + pageSize, mList.size());
+        return listIndex >= start && listIndex < end;
+    }
+
     @Override
     public void onUpdate(@NonNull DownloadInfo info, @NonNull List<DownloadInfo> list, LinkedList<DownloadInfo> mWaitList) {
-        if (mList != list && !mList.contains(info)) {
+        if (mList != list && (mList == null || !mList.contains(info))) {
             return;
         }
         int index = mList.indexOf(info);
-        if (index >= 0 && mAdapter != null) {
+        if (index >= 0 && mAdapter != null && isIndexInCurrentPage(index)) {
             mAdapter.notifyItemChanged(listIndexInPage(index), DownloadAdapter.PROGRESS_PAYLOAD);
         }
     }
@@ -1293,13 +1302,18 @@ public class DownloadsScene extends ToolbarScene
         updateView();
     }
 
+    @SuppressLint("NotifyDataSetChanged")
     @Override
     public void onRemove(@NonNull DownloadInfo info, @NonNull List<DownloadInfo> list, int position) {
         if (mList != list) {
             return;
         }
         if (mAdapter != null) {
-            mAdapter.notifyItemRemoved(listIndexInPage(position));
+            if (isIndexInCurrentPage(position)) {
+                mAdapter.notifyItemRemoved(listIndexInPage(position));
+            } else {
+                mAdapter.notifyDataSetChanged();
+            }
         }
         updateView();
     }
@@ -1815,25 +1829,25 @@ public class DownloadsScene extends ToolbarScene
                 return;
             }
 
-            // Check if already imported
-            if (mDownloadManager != null && mDownloadManager.containDownloadInfo(downloadInfo.gid)) {
-                runOnUiThread(() ->
-                        Toast.makeText(context, R.string.import_archive_already_imported, Toast.LENGTH_SHORT).show()
-                );
-                return;
-            }
-
-            // Add to download manager
-            if (mDownloadManager != null) {
+            // Check if already imported by URI and add on main thread
+            String uriStr = uri.toString();
+            runOnUiThread(() -> {
+                if (mDownloadManager == null) {
+                    return;
+                }
+                for (GalleryInfo existing : mDownloadManager.getDownloadInfoList()) {
+                    if (existing instanceof DownloadInfo && uriStr.equals(((DownloadInfo) existing).archiveUri)) {
+                        Toast.makeText(context, R.string.import_archive_already_imported, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                }
                 List<DownloadInfo> downloadList = new ArrayList<>();
                 downloadList.add(downloadInfo);
                 mDownloadManager.addDownload(downloadList);
-                runOnUiThread(() -> {
-                    Toast.makeText(context, R.string.import_archive_success, Toast.LENGTH_SHORT).show();
-                    updateForLabel();
-                    updateView();
-                });
-            }
+                Toast.makeText(context, R.string.import_archive_success, Toast.LENGTH_SHORT).show();
+                updateForLabel();
+                updateView();
+            });
 
         } catch (Exception e) {
             Log.e(TAG, "Failed to process archive file", e);

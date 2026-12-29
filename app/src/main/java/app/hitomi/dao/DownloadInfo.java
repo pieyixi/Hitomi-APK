@@ -261,8 +261,9 @@ public class DownloadInfo extends GalleryInfo {
 		return jsonObject;
 	}
 
-	public static DownloadInfo downloadInfoFromJson(JSONObject object) throws ClassCastException {
-		DownloadInfo downloadInfo = (DownloadInfo) GalleryInfo.galleryInfoFromJson(object);
+	public static DownloadInfo downloadInfoFromJson(JSONObject object) {
+		GalleryInfo base = GalleryInfo.galleryInfoFromJson(object);
+		DownloadInfo downloadInfo = new DownloadInfo(base);
 		downloadInfo.finished = object.getIntValue("finished");
 		downloadInfo.legacy = object.getIntValue("legacy");
 		downloadInfo.label = object.getString("label");

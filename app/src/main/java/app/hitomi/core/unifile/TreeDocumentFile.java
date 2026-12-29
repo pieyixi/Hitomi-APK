@@ -151,7 +151,12 @@ class TreeDocumentFile extends UniFile {
 
         UniFile parent = getParentFile();
         if (parent != null && parent.ensureDir() && mFilename != null) {
-            return parent.createDirectory(mFilename) != null;
+            UniFile created = parent.createDirectory(mFilename);
+            if (created != null) {
+                mUri = created.getUri();
+                return true;
+            }
+            return false;
         } else {
             return false;
         }
@@ -167,7 +172,12 @@ class TreeDocumentFile extends UniFile {
 
         UniFile parent = getParentFile();
         if (parent != null && parent.ensureDir() && mFilename != null) {
-            return parent.createFile(mFilename) != null;
+            UniFile created = parent.createFile(mFilename);
+            if (created != null) {
+                mUri = created.getUri();
+                return true;
+            }
+            return false;
         } else {
             return false;
         }
@@ -247,9 +257,19 @@ class TreeDocumentFile extends UniFile {
 
     @Override
     public UniFile findFile(String displayName) {
+        if (displayName == null) {
+            return null;
+        }
         Uri childUri = DocumentsContractApi21.buildChildUri(mUri, displayName);
-        return app.hitomi.core.unifile.DocumentsContractApi19.exists(mContext, childUri) ?
-                new TreeDocumentFile(this, mContext, childUri, displayName) : null;
+        if (app.hitomi.core.unifile.DocumentsContractApi19.exists(mContext, childUri)) {
+            return new TreeDocumentFile(this, mContext, childUri, displayName);
+        }
+        for (UniFile file : listFiles()) {
+            if (displayName.equals(file.getName())) {
+                return file;
+            }
+        }
+        return null;
     }
 
     @Override

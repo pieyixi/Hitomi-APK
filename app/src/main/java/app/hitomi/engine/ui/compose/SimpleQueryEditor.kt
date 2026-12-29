@@ -226,7 +226,11 @@ fun SimpleQueryEditor(
                 .weight(1f),
         ) {
             when (lookup) {
-                is GalleryLookup.Found -> GalleryHit(lookup.block) { onOpenGallery(lookup.block.id) }
+                is GalleryLookup.Found -> GalleryHit(lookup.block) {
+                    fieldValue = TextFieldValue("")
+                    controller.onTextChange("")
+                    onOpenGallery(lookup.block.id)
+                }
 
                 GalleryLookup.Loading -> LoadingRow()
 

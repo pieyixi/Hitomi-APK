@@ -425,6 +425,7 @@ public class EhDB {
         } catch (SQLiteException ignore) {
             try {
                 sDaoSession.getDatabase().execSQL("ALTER TABLE \"DOWNLOADS\" ADD COLUMN \"ARCHIVE_URI\" TEXT");
+                list = dao.queryBuilder().orderDesc(DownloadsDao.Properties.Time).list();
             } catch (Exception e) {
                 // Column might already exist, ignore the error
                 Log.w("EhDB", "Failed to add ARCHIVE_URI column, might already exist", e);
@@ -554,13 +555,16 @@ public class EhDB {
     }
 
     public static synchronized DownloadLabel addDownloadLabel(DownloadLabel raw) {
+        DownloadLabelDao dao = sDaoSession.getDownloadLabelDao();
+        if (raw.getLabel() != null) {
+            List<DownloadLabel> existing = dao.queryBuilder()
+                    .where(DownloadLabelDao.Properties.Label.eq(raw.getLabel())).list();
+            if (!existing.isEmpty()) {
+                return existing.get(0);
+            }
+        }
         // Reset id
         raw.setId(null);
-        DownloadLabelDao dao = sDaoSession.getDownloadLabelDao();
-        DownloadLabel label = dao.load(raw.getId());
-        if (label != null) {
-            return label;
-        }
         raw.setId(dao.insert(raw));
         return raw;
     }
@@ -1000,90 +1004,100 @@ public class EhDB {
             DaoSession session = daoMaster.newSession();
             sendImportProgress(handler, 10);
             DownloadManager manager = EhApplication.getDownloadManager(context);
-            // Download label
             List<DownloadLabel> downloadLabelList = session.getDownloadLabelDao().queryBuilder().list();
-            manager.addDownloadLabel(downloadLabelList);
-            // Downloads
             List<DownloadInfo> downloadInfoList = session.getDownloadsDao().queryBuilder().list();
-            manager.addDownload(downloadInfoList);
+            List<DownloadDirname> downloadDirnameList = session.getDownloadDirnameDao().queryBuilder().list();
+            List<HistoryInfo> historyInfoList = session.getHistoryDao().queryBuilder().list();
+            List<QuickSearch> quickSearchList = session.getQuickSearchDao().queryBuilder().list();
+            List<LocalFavoriteInfo> localFavoriteInfoList = session.getLocalFavoritesDao().queryBuilder().list();
+            List<BookmarkInfo> bookmarkInfoList = session.getBookmarksBao().loadAll();
+            List<Filter> filterList = session.getFilterDao().queryBuilder().list();
+            List<BlackList> blackList = session.getBlackListDao().queryBuilder().list();
+            List<GalleryTags> galleryTagsList = session.getGalleryTagsDao().queryBuilder().list();
 
             sendImportProgress(handler, 50);
-            // Download dirname
-            List<DownloadDirname> downloadDirnameList = session.getDownloadDirnameDao().queryBuilder().list();
-            for (DownloadDirname dirname : downloadDirnameList) {
-                putDownloadDirname(dirname.getGid(), dirname.getDirname());
-            }
+            sDaoSession.runInTx(() -> {
+                for (DownloadDirname dirname : downloadDirnameList) {
+                    putDownloadDirname(dirname.getGid(), dirname.getDirname());
+                }
+
+                putHistoryInfo(historyInfoList);
+
+                List<QuickSearch> currentQuickSearchList = sDaoSession.getQuickSearchDao().queryBuilder().list();
+                for (QuickSearch quickSearch : quickSearchList) {
+                    String name = quickSearch.name;
+                    for (QuickSearch q : currentQuickSearchList) {
+                        if (ObjectUtils.equal(q.name, name)) {
+                            name = null;
+                            break;
+                        }
+                    }
+                    if (null == name) {
+                        continue;
+                    }
+                    insertQuickSearch(quickSearch);
+                    currentQuickSearchList.add(quickSearch);
+                }
+
+                for (LocalFavoriteInfo info : localFavoriteInfoList) {
+                    putLocalFavorite(info);
+                }
+
+                for (BookmarkInfo bookmark : bookmarkInfoList) {
+                    if (sDaoSession.getBookmarksBao().load(bookmark.gid) == null) {
+                        sDaoSession.getBookmarksBao().insert(bookmark);
+                    }
+                }
+
+                List<Filter> currentFilterList = sDaoSession.getFilterDao().queryBuilder().list();
+                for (Filter filter : filterList) {
+                    if (!currentFilterList.contains(filter)) {
+                        addFilter(filter);
+                        currentFilterList.add(filter);
+                    }
+                }
+
+                List<BlackList> currentBlackList = sDaoSession.getBlackListDao().queryBuilder().list();
+                for (BlackList black : blackList) {
+                    boolean exists = false;
+                    for (BlackList existing : currentBlackList) {
+                        if (ObjectUtils.equal(existing.badgayname, black.badgayname)
+                                && ObjectUtils.equal(existing.reason, black.reason)
+                                && ObjectUtils.equal(existing.angrywith, black.angrywith)
+                                && ObjectUtils.equal(existing.add_time, black.add_time)
+                                && ObjectUtils.equal(existing.mode, black.mode)) {
+                            exists = true;
+                            break;
+                        }
+                    }
+                    if (!exists) {
+                        insertBlackList(black);
+                        currentBlackList.add(black);
+                    }
+                }
+
+                for (GalleryTags tags : galleryTagsList) {
+                    if (sDaoSession.getGalleryTagsDao().load(tags.gid) == null) {
+                        insertGalleryTags(tags);
+                    }
+                }
+            });
+
             sendImportProgress(handler, 90);
-
-            // History
-            List<HistoryInfo> historyInfoList = session.getHistoryDao().queryBuilder().list();
-            putHistoryInfo(historyInfoList);
-
-            // QuickSearch
-            List<QuickSearch> quickSearchList = session.getQuickSearchDao().queryBuilder().list();
-            List<QuickSearch> currentQuickSearchList = sDaoSession.getQuickSearchDao().queryBuilder().list();
-            for (QuickSearch quickSearch : quickSearchList) {
-                String name = quickSearch.name;
-                for (QuickSearch q : currentQuickSearchList) {
-                    if (ObjectUtils.equal(q.name, name)) {
-                        // The same name
-                        name = null;
-                        break;
+            if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+                manager.addDownloadLabel(downloadLabelList);
+                manager.addDownload(downloadInfoList);
+            } else {
+                java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+                new Handler(android.os.Looper.getMainLooper()).post(() -> {
+                    try {
+                        manager.addDownloadLabel(downloadLabelList);
+                        manager.addDownload(downloadInfoList);
+                    } finally {
+                        latch.countDown();
                     }
-                }
-                if (null == name) {
-                    continue;
-                }
-                insertQuickSearch(quickSearch);
-            }
-
-            // LocalFavorites
-            List<LocalFavoriteInfo> localFavoriteInfoList = session.getLocalFavoritesDao().queryBuilder().list();
-            for (LocalFavoriteInfo info : localFavoriteInfoList) {
-                putLocalFavorite(info);
-            }
-
-            // Bookmarks
-            for (BookmarkInfo bookmark : session.getBookmarksBao().loadAll()) {
-                if (sDaoSession.getBookmarksBao().load(bookmark.gid) == null) {
-                    sDaoSession.getBookmarksBao().insert(bookmark);
-                }
-            }
-
-            // Filter
-            List<Filter> filterList = session.getFilterDao().queryBuilder().list();
-            List<Filter> currentFilterList = sDaoSession.getFilterDao().queryBuilder().list();
-            for (Filter filter : filterList) {
-                if (!currentFilterList.contains(filter)) {
-                    addFilter(filter);
-                }
-            }
-
-            List<BlackList> blackList = session.getBlackListDao().queryBuilder().list();
-            List<BlackList> currentBlackList = sDaoSession.getBlackListDao().queryBuilder().list();
-            for (BlackList black : blackList) {
-                boolean exists = false;
-                for (BlackList existing : currentBlackList) {
-                    if (ObjectUtils.equal(existing.badgayname, black.badgayname)
-                            && ObjectUtils.equal(existing.reason, black.reason)
-                            && ObjectUtils.equal(existing.angrywith, black.angrywith)
-                            && ObjectUtils.equal(existing.add_time, black.add_time)
-                            && ObjectUtils.equal(existing.mode, black.mode)) {
-                        exists = true;
-                        break;
-                    }
-                }
-                if (!exists) {
-                    insertBlackList(black);
-                    currentBlackList.add(black);
-                }
-            }
-
-            List<GalleryTags> galleryTagsList = session.getGalleryTagsDao().queryBuilder().list();
-            for (GalleryTags tags : galleryTagsList) {
-                if (sDaoSession.getGalleryTagsDao().load(tags.gid) == null) {
-                    insertGalleryTags(tags);
-                }
+                });
+                latch.await();
             }
 
             return null;

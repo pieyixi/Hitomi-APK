@@ -113,12 +113,6 @@ class FileDescriptorRandomAccessFile implements UniRandomAccessFile {
         }
 
         pfd.close();
-
-        try {
-            Os.close(fd);
-        } catch (ErrnoException e) {
-            throw new IOException("An ErrnoException occurs", e);
-        }
     }
 
     @Override
@@ -199,8 +193,12 @@ class FileDescriptorRandomAccessFile implements UniRandomAccessFile {
 
     @Override
     public int read(byte[] b, int off, int len) throws IOException {
+        if (len == 0) {
+            return 0;
+        }
         try {
-            return Os.read(fd, b, off, len);
+            int n = Os.read(fd, b, off, len);
+            return n == 0 ? -1 : n;
         } catch (ErrnoException e) {
             throw new IOException("An ErrnoException occurs", e);
         }
@@ -214,7 +212,16 @@ class FileDescriptorRandomAccessFile implements UniRandomAccessFile {
     @Override
     public void write(byte[] b, int off, int len) throws IOException {
         try {
-            Os.write(fd, b, off, len);
+            int remaining = len;
+            int offset = off;
+            while (remaining > 0) {
+                int written = Os.write(fd, b, offset, remaining);
+                if (written <= 0) {
+                    throw new IOException("Short write returned " + written);
+                }
+                offset += written;
+                remaining -= written;
+            }
         } catch (ErrnoException e) {
             throw new IOException("An ErrnoException occurs", e);
         }

@@ -565,6 +565,7 @@ public class DownloadAdapter extends RecyclerView.Adapter<DownloadAdapter.Downlo
                 return null;
             }
 
+            app.hitomi.EhApplication.ensureA7ZipInitialized(context);
             archive = A7ZipArchive.create(uraf);
             if (archive == null) {
                 Log.w(TAG, "Cannot create archive reader for: " + archiveUri);
@@ -584,33 +585,43 @@ public class DownloadAdapter extends RecyclerView.Adapter<DownloadAdapter.Downlo
             });
 
             // Find the first image file
+            final int MAX_THUMB_BYTES = 16 * 1024 * 1024;
             for (A7ZipArchive.A7ZipArchiveEntry entry : entries) {
-                String fileName = entry.getPath().toLowerCase();
+                String fileName = entry.getPath().toLowerCase(java.util.Locale.ROOT);
                 if (fileName.endsWith(".jpg") || fileName.endsWith(".jpeg") ||
                         fileName.endsWith(".png") || fileName.endsWith(".bmp") ||
                         fileName.endsWith(".gif") || fileName.endsWith(".webp")) {
 
                     try {
-                        // Create a pipe to extract the image
-                        Pipe pipe = new Pipe(8 * 1024); // Increased buffer size
-
-                        // Extract in another thread with timeout
-                        Pipe finalPipe = pipe;
-                        Thread extractThread = new Thread(() -> {
-                            try {
-                                entry.extract(finalPipe.outputStream);
-                            } catch (Exception e) {
-                                Log.w(TAG, "Failed to extract image: " + fileName, e);
+                        java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+                        java.io.OutputStream boundedOut = new java.io.OutputStream() {
+                            private int written = 0;
+                            @Override
+                            public void write(int b) throws java.io.IOException {
+                                if (++written > MAX_THUMB_BYTES) {
+                                    throw new java.io.IOException("Archive image exceeds thumbnail buffer limit");
+                                }
+                                baos.write(b);
                             }
-                        });
-                        extractThread.start();
+                            @Override
+                            public void write(@NonNull byte[] b, int off, int len) throws java.io.IOException {
+                                if (written + len > MAX_THUMB_BYTES) {
+                                    throw new java.io.IOException("Archive image exceeds thumbnail buffer limit");
+                                }
+                                written += len;
+                                baos.write(b, off, len);
+                            }
+                        };
+                        entry.extract(boundedOut);
+                        byte[] imageBytes = baos.toByteArray();
+                        if (imageBytes.length == 0) {
+                            continue;
+                        }
 
-                        // Decode the image with size limits
                         BitmapFactory.Options options = new BitmapFactory.Options();
                         options.inJustDecodeBounds = true;
-                        BitmapFactory.decodeStream(pipe.inputStream, null, options);
+                        BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.length, options);
 
-                        // Calculate sample size for thumbnail (smaller target size for better performance)
                         int thumbnailSize = 150;
                         int sampleSize = 1;
                         if (options.outHeight > thumbnailSize || options.outWidth > thumbnailSize) {
@@ -621,34 +632,17 @@ public class DownloadAdapter extends RecyclerView.Adapter<DownloadAdapter.Downlo
                             }
                         }
 
-                        // Recreate pipe for actual decoding
-                        pipe = new Pipe(8 * 1024);
-                        Pipe finalPipe1 = pipe;
-                        extractThread = new Thread(() -> {
-                            try {
-                                entry.extract(finalPipe1.outputStream);
-                            } catch (Exception e) {
-                                Log.w(TAG, "Failed to extract image on second attempt: " + fileName, e);
-                            }
-                        });
-                        extractThread.start();
-
-                        // Decode with sample size
                         options.inJustDecodeBounds = false;
                         options.inSampleSize = sampleSize;
-                        options.inPreferredConfig = Bitmap.Config.RGB_565; // Use less memory
-                        Bitmap bitmap = BitmapFactory.decodeStream(pipe.inputStream, null, options);
-
-                        extractThread.join(3000); // Wait max 3 seconds (reduced from 5)
+                        options.inPreferredConfig = Bitmap.Config.RGB_565;
+                        Bitmap bitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.length, options);
 
                         if (bitmap != null && !bitmap.isRecycled()) {
                             Log.d(TAG, "Successfully extracted thumbnail from " + fileName);
                             return bitmap;
                         }
-
                     } catch (Exception e) {
                         Log.w(TAG, "Failed to extract thumbnail from " + fileName, e);
-                        // Continue to next image file
                     }
                 }
             }

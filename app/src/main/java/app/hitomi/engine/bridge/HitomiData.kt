@@ -26,13 +26,17 @@ object HitomiData {
 
     @JvmStatic var nativeMainActivity: String? = null
     private val nativeHttp by lazy {
-        originalOkHttpClient().newBuilder().addInterceptor { chain ->
-            val request = chain.request().newBuilder()
-                .header("Referer", "https://hitomi.la/")
-                .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/94.0.4606.81 Safari/537.36")
-                .build()
-            chain.proceed(request)
-        }.build()
+        originalOkHttpClient().newBuilder()
+            .connectTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+            .writeTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+            .addInterceptor { chain ->
+                val request = chain.request().newBuilder()
+                    .header("Referer", "https://hitomi.la/")
+                    .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/94.0.4606.81 Safari/537.36")
+                    .build()
+                chain.proceed(request)
+            }.build()
     }
     @JvmStatic fun httpClient() = nativeHttp
     private data class CachedIds(val ids: IntArray, val generation: Long, val fetchedAt: Long)
@@ -40,16 +44,103 @@ object HitomiData {
         override fun sizeOf(key: String, value: CachedIds) = (value.ids.size * Int.SIZE_BYTES).coerceAtLeast(256)
     }
     private val generation = AtomicLong()
+    private val prefetchScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Volatile private var prefetchJob: Job? = null
 
     @JvmStatic fun queryLabel(serialized: String?): String = serialized?.let {
         runCatching { Json.decodeFromString<SearchQuery>(it).toQueryText() ?: "组合搜索" }.getOrDefault("")
     }.orEmpty()
 
+    private fun buildCacheKey(serialized: String?, text: String?, sort: SortMode): String {
+        val parsedSerialized = serialized?.let { runCatching { Json.decodeFromString<SearchQuery>(it) }.getOrNull() }
+        val query = DefaultQuery.apply(parsedSerialized ?: text?.let(::parseQueryText))
+        val readLaterKey = if (query?.usesReadLater() == true) app.hitomi.engine.readLater.items else ""
+        val favoriteTagsKey = if (query?.usesFavoriteArtists() == true) favoriteTags.items else ""
+        return "${query?.let { Json.encodeToString(SearchQuery.serializer(), it) }}|$sort|$readLaterKey|$favoriteTagsKey"
+    }
+
+    internal const val POPULAR_MAX_ITEMS = 50
+    internal const val POPULAR_MAX_PAGES = 2
+
+    internal fun capPopularIds(ids: IntArray, pageSize: Int): IntArray {
+        val cap = minOf(POPULAR_MAX_ITEMS, pageSize.coerceAtLeast(1) * POPULAR_MAX_PAGES)
+        return if (ids.size > cap) ids.copyOf(cap) else ids
+    }
+
+    internal fun peekCachedPage(
+        serialized: String?, text: String?, popular: Boolean, page: Int, pageSize: Int,
+    ): GalleryIdPage? {
+        val sort = if (popular) SortMode.POPULAR_TODAY else searchState.state.sortMode
+        val key = buildCacheKey(serialized, text, sort.indexMode)
+        val cached = indexCache.get(key)?.takeIf {
+            it.generation == generation.get() && System.nanoTime() - it.fetchedAt < 120_000_000_000L
+        } ?: return null
+        val scoped = if (popular) capPopularIds(cached.ids, pageSize) else cached.ids
+        return scoped.galleryPage(page, pageSize, sort.isAscending)
+    }
+
+    internal fun prefetchGalleryInfos(context: Context, ids: IntArray, limit: Int = perPage()) {
+        val appContext = context.applicationContext
+        val subset = if (ids.size <= limit) ids else ids.copyOf(limit)
+        if (subset.isEmpty()) return
+        prefetchJob?.cancel()
+        prefetchJob = prefetchScope.launch {
+            val ggDeferred = async {
+                try {
+                    hitomiClient.gg.snapshot()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+            }
+            val diskCache = runCatching {
+                app.hitomi.EhApplication.getConaco(appContext).beerBelly.diskCache
+            }.getOrNull()
+            val slots = kotlinx.coroutines.sync.Semaphore(8)
+            subset.mapIndexed { index, id ->
+                launch {
+                    slots.acquire()
+                    try {
+                        val info = withTimeoutOrNull(15_000) { Cache.getInstance(appContext, id).getGalleryInfo() }
+                        if (index < 6 && info != null && diskCache != null) {
+                            val cover = info.files.firstOrNull()
+                            val snap = ggDeferred.await()
+                            if (cover != null && snap != null) {
+                                val key = app.hitomi.client.EhCacheKeyFactory.getThumbKey(id.toLong())
+                                if (!diskCache.contain(key)) {
+                                    val url = thumbnailUrlWithSnapshot(snap, cover, false)
+                                    val req = okhttp3.Request.Builder().url(url).build()
+                                    nativeHttp.newCall(req).execute().use { resp ->
+                                        val body = resp.body
+                                        if (resp.isSuccessful && body != null) {
+                                            app.hitomi.EhApplication.getConaco(appContext)
+                                                .beerBelly.putRawToDisk(key, body.byteStream())
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        // Best-effort prefetch
+                    } finally {
+                        slots.release()
+                    }
+                }
+            }.forEach { it.join() }
+            ggDeferred.cancel()
+        }
+    }
+
     suspend fun searchPage(
         serialized: String?, text: String?, popular: Boolean, page: Int, pageSize: Int, refresh: Boolean,
     ): GalleryIdPage {
         val sort = if (popular) SortMode.POPULAR_TODAY else searchState.state.sortMode
-        return ids(serialized, text, sort.indexMode, refresh).galleryPage(page, pageSize, sort.isAscending)
+        val result = ids(serialized, text, sort.indexMode, refresh)
+        val scoped = if (popular) capPopularIds(result, pageSize) else result
+        return scoped.galleryPage(page, pageSize, sort.isAscending)
     }
 
     private fun SearchQuery.usesFavoriteArtists(): Boolean = when (this) {
@@ -61,7 +152,8 @@ object HitomiData {
     }
 
     private suspend fun ids(serialized: String?, text: String?, sort: SortMode, refresh: Boolean): IntArray {
-        val query = DefaultQuery.apply(serialized?.let { Json.decodeFromString<SearchQuery>(it) } ?: text?.let(::parseQueryText))
+        val parsedSerialized = serialized?.let { runCatching { Json.decodeFromString<SearchQuery>(it) }.getOrNull() }
+        val query = DefaultQuery.apply(parsedSerialized ?: text?.let(::parseQueryText))
         val readLaterKey = if (query?.usesReadLater() == true) app.hitomi.engine.readLater.items else ""
         val favoriteTagsKey = if (query?.usesFavoriteArtists() == true) favoriteTags.items else ""
         val key = "${query?.let { Json.encodeToString(SearchQuery.serializer(), it) }}|$sort|$readLaterKey|$favoriteTagsKey"
@@ -81,7 +173,10 @@ object HitomiData {
         }
         return ids
     }
-    @JvmStatic fun invalidate() { generation.incrementAndGet() }
+    @JvmStatic fun invalidate() {
+        generation.incrementAndGet()
+        prefetchJob?.cancel()
+    }
     @JvmStatic fun serializeTag(ehTag: String): String {
         val namespace = ehTag.substringBefore(':', "tag").let { when (it) { "parody" -> "series"; "other" -> "tag"; else -> it } }
         val value = ehTag.substringAfter(':', ehTag).trim().trim('"').replace('_', ' ')
@@ -162,6 +257,11 @@ object HitomiData {
     suspend fun thumbnailUrl(id: Int, image: GalleryFiles, small: Boolean): String =
         hitomiClient.urlFromUrlFromHash(id, image, if (small) "webpsmalltn" else "webpbigtn", "webp", "tn")
 
+    internal suspend fun thumbnailSnapshot(): Gg.Snapshot = hitomiClient.gg.snapshot()
+
+    internal fun thumbnailUrl(snapshot: Gg.Snapshot, image: GalleryFiles, small: Boolean): String =
+        thumbnailUrlWithSnapshot(snapshot, image, small)
+
     suspend fun prepareThumbnailRouting() {
         try {
             hitomiClient.gg.b()
@@ -179,7 +279,8 @@ object HitomiData {
         val directory = File(context.cacheDir, "eh-reader/$id").apply { mkdirs() }
         val target = File(directory, "$index.webp")
         if (target.exists() && target.length() > 0) return@runBlocking target
-        val data = info(context, id)
+        val data = loadInfo(context, id)
+        require(index in data.files.indices) { "页面索引越界: $index / ${data.files.size}" }
         val url = hitomiClient.imageUrlFromImage(id, data.files[index], false)
         val bytes = hitomiClient.getImage(url)
         val temporary = File.createTempFile("$index-", ".part", directory)
@@ -199,7 +300,8 @@ object HitomiData {
         target
     }
     @JvmStatic fun imageUrl(context: Context, id: Int, index: Int): String = runBlocking(Dispatchers.IO) {
-        val data = info(context, id)
+        val data = loadInfo(context, id)
+        require(index in data.files.indices) { "页面索引越界: $index / ${data.files.size}" }
         hitomiClient.imageUrlFromImage(id, data.files[index], false)
     }
     private val favoriteChanges = java.util.concurrent.atomic.AtomicLong()

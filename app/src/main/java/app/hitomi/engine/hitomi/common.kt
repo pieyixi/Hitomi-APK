@@ -96,7 +96,8 @@ val json = Json {
 suspend fun HitomiClient.getGalleryInfo(galleryID: Int) =
     json.decodeFromString<GalleryInfo>(
         getText("$protocol//$domain/galleries/$galleryID.js")
-            .replace("var galleryinfo = ", "")
+            .trimStart()
+            .removePrefix("var galleryinfo = ")
     )
 
 //common.js
@@ -107,59 +108,92 @@ const val nozomiextension = ".nozomi"
 
 val evaluationContext = Dispatchers.Main + Job()
 
+private val HASH_SUFFIX_REGEX = Regex("(..)(.)$")
+private val SUBDOMAIN_HASH_REGEX = Regex("""/[0-9a-f]{61}([0-9a-f]{2})([0-9a-f])""")
+private val URL_HOST_REGEX = Regex("""//..?\.(?:gold-usergeneratedcontent\.net|hitomi\.la)/""")
+private val REAL_FULL_PATH_REGEX = Regex("""^.*(..)(.)$""")
+
 internal class Gg(private val client: HitomiClient) {
-    private var lastRetrieval: Long? = null
+    internal data class Snapshot(
+        val defaultRoute: Int = 0,
+        val map: Map<Int, Int> = emptyMap(),
+        val b: String = "",
+        val retrievedAt: Long = 0L,
+    ) {
+        fun m(g: Int): Int = map[g] ?: defaultRoute
+    }
 
     private val mutex = Mutex()
 
-    private var mDefault = 0
-    private val mMap = mutableMapOf<Int, Int>()
+    @Volatile
+    private var snapshot = Snapshot()
 
-    private var b = ""
-
-    private suspend fun refresh() = withContext(Dispatchers.IO) {
-        mutex.withLock {
-            if (lastRetrieval == null || (lastRetrieval!! + 60000) < System.currentTimeMillis()) {
+    private suspend fun refresh(): Snapshot {
+        val current = snapshot
+        if (current.retrievedAt != 0L && (current.retrievedAt + 60000L) >= System.currentTimeMillis()) {
+            return current
+        }
+        return withContext(Dispatchers.IO) {
+            mutex.withLock {
+                val locked = snapshot
+                if (locked.retrievedAt != 0L && (locked.retrievedAt + 60000L) >= System.currentTimeMillis()) {
+                    return@withLock locked
+                }
                 val ggjs = client.getText("$protocol//$domain/gg.js")
 
                 val defaultMatch = Regex("var o = (\\d)").find(ggjs)
                     ?: throw java.io.IOException("Unexpected gg.js format: missing default route")
-                mDefault = defaultMatch.groupValues[1].toInt()
+                val defaultRoute = defaultMatch.groupValues[1].toInt()
                 val overrideMatch = Regex("o = (\\d); break;").find(ggjs)
                     ?: throw java.io.IOException("Unexpected gg.js format: missing override route")
                 val o = overrideMatch.groupValues[1].toInt()
 
-                mMap.clear()
+                val nextMap = HashMap<Int, Int>()
                 Regex("case (\\d+):").findAll(ggjs).forEach {
                     val case = it.groupValues[1].toInt()
-                    mMap[case] = o
+                    nextMap[case] = o
                 }
 
                 val bMatch = Regex("b: '(.+)'").find(ggjs)
                     ?: throw java.io.IOException("Unexpected gg.js format: missing path prefix")
-                b = bMatch.groupValues[1]
+                val nextB = bMatch.groupValues[1]
 
-                lastRetrieval = System.currentTimeMillis()
+                Snapshot(defaultRoute, nextMap, nextB, System.currentTimeMillis()).also {
+                    snapshot = it
+                }
             }
         }
     }
 
-    suspend fun m(g: Int): Int {
-        refresh()
+    internal suspend fun snapshot(): Snapshot = refresh()
 
-        return mMap[g] ?: mDefault
-    }
+    suspend fun m(g: Int): Int = refresh().m(g)
 
-    suspend fun b(): String {
-        refresh()
-        return b
-    }
+    suspend fun b(): String = refresh().b
 
     fun s(h: String): String {
-        val m = Regex("(..)(.)$").find(h)
+        val m = HASH_SUFFIX_REGEX.find(h)
             ?: throw IllegalArgumentException("Invalid image hash: $h")
         return m.groupValues.let { it[2] + it[1] }.toInt(16).toString(10)
     }
+}
+
+internal fun thumbnailUrlWithSnapshot(
+    snapshot: Gg.Snapshot,
+    image: GalleryFiles,
+    small: Boolean,
+): String {
+    val dir = if (small) "webpsmalltn" else "webpbigtn"
+    val path = REAL_FULL_PATH_REGEX.replace(image.hash, "$2/$1/${image.hash}")
+    val url = "https://a.gold-usergeneratedcontent.net/$dir/$path.webp"
+    val match = SUBDOMAIN_HASH_REGEX.find(url)
+    val sub = if (match != null) {
+        val g = (match.groupValues[2] + match.groupValues[1]).toIntOrNull(16)
+        if (g != null) (97 + snapshot.m(g)).toChar().toString() + "tn" else ""
+    } else {
+        ""
+    }
+    return URL_HOST_REGEX.replace(url, "//$sub.gold-usergeneratedcontent.net/")
 }
 
 suspend fun HitomiClient.subdomainFromURL(
@@ -178,8 +212,7 @@ suspend fun HitomiClient.subdomainFromURL(
 
     val b = 16
 
-    val r = Regex("""/[0-9a-f]{61}([0-9a-f]{2})([0-9a-f])""")
-    val m = r.find(url) ?: return ""
+    val m = SUBDOMAIN_HASH_REGEX.find(url) ?: return ""
 
     val g = m.groupValues.let { it[2] + it[1] }.toIntOrNull(b)
 
@@ -195,8 +228,8 @@ suspend fun HitomiClient.subdomainFromURL(
 }
 
 suspend fun HitomiClient.urlFromUrl(url: String, base: String? = null, dir: String? = null): String {
-    return url.replace(
-        Regex("""//..?\.(?:gold-usergeneratedcontent\.net|hitomi\.la)/"""),
+    return URL_HOST_REGEX.replace(
+        url,
         "//${subdomainFromURL(url, base, dir)}.gold-usergeneratedcontent.net/"
     )
 }
@@ -205,7 +238,7 @@ suspend fun HitomiClient.fullPathFromHash(hash: String): String =
     "${gg.b()}${gg.s(hash)}/$hash"
 
 fun realFullPathFromHash(hash: String): String =
-    hash.replace(Regex("""^.*(..)(.)$"""), "$2/$1/$hash")
+    REAL_FULL_PATH_REGEX.replace(hash, "$2/$1/$hash")
 
 suspend fun HitomiClient.urlFromHash(
     galleryID: Int,

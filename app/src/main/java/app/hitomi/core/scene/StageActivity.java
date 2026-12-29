@@ -119,11 +119,15 @@ public abstract class StageActivity extends EhActivity {
             return false;
         }
 
-        Class clazz;
+        Class<?> clazz;
         try {
             clazz = Class.forName(clazzStr);
         } catch (ClassNotFoundException e) {
             Log.e(TAG, "Can't find class " + clazzStr, e);
+            return false;
+        }
+        if (!SceneFragment.class.isAssignableFrom(clazz) || !sLaunchModeMap.containsKey(clazz)) {
+            Log.w(TAG, "Reject unregistered scene class from intent: " + clazzStr);
             return false;
         }
 

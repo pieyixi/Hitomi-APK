@@ -62,6 +62,7 @@ public class ArchiveGalleryProvider extends GalleryProvider2 {
   private final AtomicInteger decodingIndex = new AtomicInteger(GalleryPageView.INVALID_INDEX);
 
   public ArchiveGalleryProvider(Context context, Uri uri) {
+    app.hitomi.EhApplication.ensureA7ZipInitialized(context);
     file = UniFile.fromUri(context, uri);
   }
 
@@ -173,63 +174,81 @@ public class ArchiveGalleryProvider extends GalleryProvider2 {
 
       A7ZipArchive archive = null;
       try {
-        archive = A7ZipArchive.create(uraf);
-      } catch (ArchiveException e) {
-        e.printStackTrace();
-      }
-      if (archive == null) {
-        size = STATE_ERROR;
-        error = GetText.getString(R.string.error_invalid_archive);
-        notifyDataChanged();
-        return;
-      }
-
-      List<A7ZipArchive.A7ZipArchiveEntry> entries = archive.getArchiveEntries();
-      Collections.sort(entries, naturalComparator);
-
-      // Update size and notify changed
-      size = entries.size();
-      notifyDataChanged();
-
-      while (!Thread.currentThread().isInterrupted()) {
-        int index;
-        synchronized (requests) {
-          if (requests.isEmpty()) {
-            try {
-              requests.wait();
-            } catch (InterruptedException e) {
-              // Interrupted
-              break;
-            }
-            continue;
-          }
-          index = requests.pop();
-          extractingIndex.lazySet(index);
-        }
-
-        // Check index valid
-        if (index < 0 || index >= entries.size()) {
-          extractingIndex.lazySet(GalleryPageView.INVALID_INDEX);
-          notifyPageFailed(index, GetText.getString(R.string.error_out_of_range));
-          continue;
-        }
-
-        Pipe pipe = new Pipe(4 * 1024);
-
-        synchronized (streams) {
-          if (streams.get(index) != null) {
-            continue;
-          }
-          streams.put(index, pipe.inputStream);
-          streams.notify();
-        }
-
         try {
-          entries.get(index).extract(pipe.outputStream);
+          archive = A7ZipArchive.create(uraf);
         } catch (ArchiveException e) {
           e.printStackTrace();
-        } finally {
-          extractingIndex.lazySet(GalleryPageView.INVALID_INDEX);
+        }
+        if (archive == null) {
+          size = STATE_ERROR;
+          error = GetText.getString(R.string.error_invalid_archive);
+          notifyDataChanged();
+          return;
+        }
+
+        List<A7ZipArchive.A7ZipArchiveEntry> entries = archive.getArchiveEntries();
+        Collections.sort(entries, naturalComparator);
+
+        // Update size and notify changed
+        size = entries.size();
+        notifyDataChanged();
+
+        while (!Thread.currentThread().isInterrupted()) {
+          int index;
+          synchronized (requests) {
+            if (requests.isEmpty()) {
+              try {
+                requests.wait();
+              } catch (InterruptedException e) {
+                // Interrupted
+                break;
+              }
+              continue;
+            }
+            index = requests.pop();
+            extractingIndex.lazySet(index);
+          }
+
+          // Check index valid
+          if (index < 0 || index >= entries.size()) {
+            extractingIndex.lazySet(GalleryPageView.INVALID_INDEX);
+            notifyPageFailed(index, GetText.getString(R.string.error_out_of_range));
+            continue;
+          }
+
+          Pipe pipe = new Pipe(4 * 1024);
+
+          synchronized (streams) {
+            if (streams.get(index) != null) {
+              extractingIndex.lazySet(GalleryPageView.INVALID_INDEX);
+              continue;
+            }
+            streams.put(index, pipe.inputStream);
+            streams.notify();
+          }
+
+          try {
+            entries.get(index).extract(pipe.outputStream);
+          } catch (ArchiveException e) {
+            e.printStackTrace();
+          } finally {
+            try {
+              pipe.outputStream.close();
+            } catch (IOException ignored) {
+            }
+            extractingIndex.lazySet(GalleryPageView.INVALID_INDEX);
+          }
+        }
+      } finally {
+        if (archive != null) {
+          try {
+            archive.close();
+          } catch (Exception ignored) {
+          }
+        }
+        try {
+          uraf.close();
+        } catch (Exception ignored) {
         }
       }
     }
@@ -256,32 +275,22 @@ public class ArchiveGalleryProvider extends GalleryProvider2 {
           Map.Entry<Integer, InputStream> entry = iterator.next();
           iterator.remove();
           index = entry.getKey();
-          try{
-            stream = entry.getValue();
-          } catch (ClassCastException e) {
-            notifyPageFailed(index, GetText.getString(R.string.error_decoding_failed));
-            decodingIndex.lazySet(index);
-            return;
-          }
+          stream = entry.getValue();
           decodingIndex.lazySet(index);
         }
 
         try {
-//          BitmapFactory.Options option = new BitmapFactory.Options();
-//          if (stream.available()>40960){
-//            option.inSampleSize = 4;
-//          }
-//          Bitmap bitmap = BitmapFactory.decodeStream(stream,null,option);
-//          BitmapDrawable drawable = new BitmapDrawable(EhApplication.getInstance().getResources(),bitmap);
-//          Image image = Image.decode(drawable, false);
-          Image image = Image.decode(BitmapDrawable.createFromStream(stream,null), false);
-//            Image imag = Image1.decode(stream, true);
+          Image image = Image.decode(stream, false);
           if (image != null) {
             notifyPageSucceed(index, image);
           } else {
             notifyPageFailed(index, GetText.getString(R.string.error_decoding_failed));
           }
         } finally {
+          try {
+            stream.close();
+          } catch (IOException ignored) {
+          }
           decodingIndex.lazySet(GalleryPageView.INVALID_INDEX);
         }
       }

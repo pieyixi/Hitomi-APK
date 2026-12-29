@@ -175,17 +175,24 @@ suspend fun HitomiClient.getGalleryIDsForQuery(query: String, sortMode: SortMode
             if (e.statusCode == HttpStatusCode.NotFound.value) IntArray(0) else throw e
         }
     } else {
+        val revalidate = coroutineContext[Revalidate.Key] != null
+        val cacheKey = "text:$sanitizedQuery"
+        if (!revalidate) {
+            nozomiCache.get(cacheKey)?.takeIf {
+                System.nanoTime() - it.fetchedAtNs < NOZOMI_CACHE_TTL_NS
+            }?.let { return if (sortMode == SortMode.RANDOM) it.ids.clone() else it.ids }
+        }
         val key = hashTerm(sanitizedQuery)
         val field = "galleries"
+        val version = galleriesIndexVersion.get()
 
-        val node = getNodeAtAddress(field, 0)
+        val node = getNodeAtAddress(field, 0, version)
 
-        val data = bSearch(field, key, node)
+        val data = bSearch(field, key, node, version)
 
-        if (data != null)
-            return getGalleryIDsFromData(data)
-
-        return IntArray(0)
+        val ids = if (data != null) getGalleryIDsFromData(data, version) else IntArray(0)
+        nozomiCache.put(cacheKey, HitomiClient.CachedIds(ids, System.nanoTime()))
+        return if (sortMode == SortMode.RANDOM) ids.clone() else ids
     }
 }
 
@@ -300,18 +307,25 @@ fun nozomiAddressFromArgs(args: SearchArgs, sortMode: SortMode) = when {
     else -> "$protocol//$domain/$compressed_nozomi_prefix/${args.area}/${args.tag}-${args.language}$nozomiextension"
 }
 
+private const val NOZOMI_CACHE_TTL_NS = 120_000_000_000L
+
 suspend fun HitomiClient.getGalleryIDsFromNozomi(args: SearchArgs, sortMode: SortMode): IntArray {
     val nozomiAddress = nozomiAddressFromArgs(args, sortMode)
+    val revalidate = coroutineContext[Revalidate.Key] != null
+    if (!revalidate) {
+        nozomiCache.get(nozomiAddress)?.takeIf {
+            System.nanoTime() - it.fetchedAtNs < NOZOMI_CACHE_TTL_NS
+        }?.let { return if (sortMode == SortMode.RANDOM) it.ids.clone() else it.ids }
+    }
 
     val bytes = getBytes(nozomiAddress)
 
-    val arrayBuffer = ByteBuffer
-        .wrap(bytes)
-        .order(ByteOrder.BIG_ENDIAN)
-
-    return IntArray(bytes.size / Int.SIZE_BYTES) { arrayBuffer.int }.also {
-        logLargeIdList(if (args.area == "all") "index" else args.area, it.size)
-    }
+    val count = bytes.size / Int.SIZE_BYTES
+    val ids = IntArray(count)
+    ByteBuffer.wrap(bytes).order(ByteOrder.BIG_ENDIAN).asIntBuffer().get(ids)
+    nozomiCache.put(nozomiAddress, HitomiClient.CachedIds(ids, System.nanoTime()))
+    logLargeIdList(if (args.area == "all") "index" else args.area, ids.size)
+    return if (sortMode == SortMode.RANDOM) ids.clone() else ids
 }
 
 private const val LARGE_ID_LIST = 10_000
@@ -320,13 +334,19 @@ private fun logLargeIdList(source: String?, size: Int) {
     if (size >= LARGE_ID_LIST) Crashlytics.log("fetched $size ids from $source, ${heapUsage()}")
 }
 
-suspend fun HitomiClient.getGalleryIDsFromData(data: Pair<Long, Int>): IntArray {
-    val url = "$protocol//$domain/$galleries_index_dir/galleries.${galleriesIndexVersion.get()}.data"
+suspend fun HitomiClient.getGalleryIDsFromData(
+    data: Pair<Long, Int>,
+    pinnedVersion: String? = null,
+): IntArray {
+    val version = pinnedVersion ?: galleriesIndexVersion.get()
+    val url = "$protocol//$domain/$galleries_index_dir/galleries.$version.data"
     val (offset, length) = data
-    if (length > 100000000 || length <= 0)
+    if (offset < 0L || length > 100000000 || length <= 0)
         throw Exception("length $length is too long")
 
     val inbuf = getURLAtRange(url, offset.until(offset + length))
+    if (inbuf.size < 4)
+        throw Exception("inbuf too short: ${inbuf.size}")
 
     val buffer = ByteBuffer
         .wrap(inbuf)
@@ -334,25 +354,32 @@ suspend fun HitomiClient.getGalleryIDsFromData(data: Pair<Long, Int>): IntArray 
 
     val numberOfGalleryIDs = buffer.int
 
-    val expectedLength = numberOfGalleryIDs * 4 + 4
+    val expectedLength = numberOfGalleryIDs.toLong() * 4L + 4L
 
     if (numberOfGalleryIDs > 10000000 || numberOfGalleryIDs <= 0)
         throw Exception("number_of_galleryids $numberOfGalleryIDs is too long")
-    else if (inbuf.size != expectedLength)
+    else if (inbuf.size.toLong() != expectedLength)
         throw Exception("inbuf.byteLength ${inbuf.size} != expected_length $expectedLength")
 
-    return IntArray(numberOfGalleryIDs) { buffer.int }.also {
+    val ids = IntArray(numberOfGalleryIDs)
+    buffer.asIntBuffer().get(ids)
+    return ids.also {
         logLargeIdList("text search", it.size)
     }
 }
 
-suspend fun HitomiClient.getNodeAtAddress(field: String, address: Long): Node {
+suspend fun HitomiClient.getNodeAtAddress(
+    field: String,
+    address: Long,
+    pinnedVersion: String? = null,
+): Node {
+    if (address < 0L) throw Exception("invalid negative node address: $address")
     val url =
         when (field) {
-            "galleries" -> "$protocol//$domain/$galleries_index_dir/galleries.${galleriesIndexVersion.get()}.index"
-            "languages" -> "$protocol//$domain/$galleries_index_dir/languages.${galleriesIndexVersion.get()}.index"
-            "nozomiurl" -> "$protocol//$domain/$galleries_index_dir/nozomiurl.${galleriesIndexVersion.get()}.index"
-            else -> "$protocol//$domain/$index_dir/$field.${tagIndexVersion.get()}.index"
+            "galleries" -> "$protocol//$domain/$galleries_index_dir/galleries.${pinnedVersion ?: galleriesIndexVersion.get()}.index"
+            "languages" -> "$protocol//$domain/$galleries_index_dir/languages.${pinnedVersion ?: galleriesIndexVersion.get()}.index"
+            "nozomiurl" -> "$protocol//$domain/$galleries_index_dir/nozomiurl.${pinnedVersion ?: galleriesIndexVersion.get()}.index"
+            else -> "$protocol//$domain/$index_dir/$field.${pinnedVersion ?: tagIndexVersion.get()}.index"
         }
 
     val nodedata = getURLAtRange(url, address.until(address + max_node_size))
@@ -377,24 +404,29 @@ fun decodeNode(data: ByteArray): Node {
         .order(ByteOrder.BIG_ENDIAN)
 
     val uData = data.toUByteArray()
-
+    if (buffer.remaining() < 4) throw Exception("corrupt b-tree node: missing key count")
     val numberOfKeys = buffer.int
-    val keys = ArrayList<UByteArray>()
+    if (numberOfKeys < 0 || numberOfKeys > B) throw Exception("corrupt b-tree node: invalid key count $numberOfKeys")
+    val keys = ArrayList<UByteArray>(numberOfKeys)
 
     for (i in 0.until(numberOfKeys)) {
+        if (buffer.remaining() < 4) throw Exception("corrupt b-tree node: truncated keySize")
         val keySize = buffer.int
 
-        if (keySize == 0 || keySize > 32)
-            throw Exception("fatal: !keySize || keySize > 32")
+        if (keySize <= 0 || keySize > 32 || buffer.remaining() < keySize)
+            throw Exception("fatal: invalid keySize $keySize")
 
         keys.add(uData.sliceArray(buffer.position().until(buffer.position() + keySize)))
         buffer.position(buffer.position() + keySize)
     }
 
+    if (buffer.remaining() < 4) throw Exception("corrupt b-tree node: missing data count")
     val numberOfDatas = buffer.int
-    val datas = ArrayList<Pair<Long, Int>>()
+    if (numberOfDatas < 0 || numberOfDatas > B) throw Exception("corrupt b-tree node: invalid data count $numberOfDatas")
+    val datas = ArrayList<Pair<Long, Int>>(numberOfDatas)
 
     for (i in 0.until(numberOfDatas)) {
+        if (buffer.remaining() < 12) throw Exception("corrupt b-tree node: truncated data entry")
         val offset = buffer.long
         val length = buffer.int
 
@@ -402,9 +434,10 @@ fun decodeNode(data: ByteArray): Node {
     }
 
     val numberOfSubNodeAddresses = B + 1
-    val subNodeAddresses = ArrayList<Long>()
+    val subNodeAddresses = ArrayList<Long>(numberOfSubNodeAddresses)
 
     for (i in 0.until(numberOfSubNodeAddresses)) {
+        if (buffer.remaining() < 8) throw Exception("corrupt b-tree node: truncated subNodeAddress")
         val subNodeAddress = buffer.long
         subNodeAddresses.add(subNodeAddress)
     }
@@ -413,7 +446,16 @@ fun decodeNode(data: ByteArray): Node {
 }
 
 @OptIn(ExperimentalUnsignedTypes::class)
-suspend fun HitomiClient.bSearch(field: String, key: UByteArray, node: Node): Pair<Long, Int>? {
+suspend fun HitomiClient.bSearch(
+    field: String,
+    key: UByteArray,
+    node: Node,
+    pinnedVersion: String? = null,
+    depth: Int = 0,
+    visited: MutableSet<Long> = HashSet(),
+): Pair<Long, Int>? {
+    if (depth > 16) return null
+
     fun compareArrayBuffers(dv1: UByteArray, dv2: UByteArray): Int {
         val top = min(dv1.size, dv2.size)
 
@@ -451,10 +493,14 @@ suspend fun HitomiClient.bSearch(field: String, key: UByteArray, node: Node): Pa
 
     val (there, where) = locateKey(key, node)
     if (there)
-        return node.datas[where]
+        return node.datas.getOrNull(where)
     else if (isLeaf(node))
         return null
 
-    val nextNode = getNodeAtAddress(field, node.subNodeAddresses[where])
-    return bSearch(field, key, nextNode)
+    val nextAddr = node.subNodeAddresses.getOrNull(where) ?: return null
+    if (nextAddr <= 0L || !visited.add(nextAddr))
+        return null
+
+    val nextNode = getNodeAtAddress(field, nextAddr, pinnedVersion)
+    return bSearch(field, key, nextNode, pinnedVersion, depth + 1, visited)
 }

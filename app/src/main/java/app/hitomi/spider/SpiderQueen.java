@@ -225,31 +225,41 @@ public final class SpiderQueen implements Runnable {
 //        return startPage;
 //    }
 
+    private static final androidx.collection.LruCache<Long, Integer> sStartPageCache =
+            new androidx.collection.LruCache<>(512);
+
+    @Nullable
+    public static Integer getCachedStartPage(long gid) {
+        return sStartPageCache.get(gid);
+    }
+
+    public static void clearStartPageCache() {
+        sStartPageCache.evictAll();
+    }
+
     public static int findStartPage(@NonNull Context context, @NonNull GalleryInfo galleryInfo) {
-        Log.e("StartTime",System.currentTimeMillis()+"");
+        Integer cached = sStartPageCache.get(galleryInfo.gid);
+        if (cached != null) {
+            return cached;
+        }
         SpiderInfo spiderInfo = null;
-        SimpleDiskCache msic;
         EhApplication application = (EhApplication) context.getApplicationContext();
-        msic = EhApplication.getSpiderInfoCache(application);
+        SimpleDiskCache msic = EhApplication.getSpiderInfoCache(application);
         InputStreamPipe pipe = msic.getInputStreamPipe(Long.toString(galleryInfo.gid));
         if (null != pipe) {
             try {
                 pipe.obtain();
-                spiderInfo = SpiderInfo.read(pipe.open());
+                spiderInfo = SpiderInfo.readHeader(pipe.open());
             } catch (IOException ignore) {
                 // Ignore
-//                Crashes.trackError(ignore);
             } finally {
                 pipe.close();
                 pipe.release();
             }
         }
 
-        int startPage = 0;
-        if (spiderInfo != null) {
-            startPage = spiderInfo.startPage;
-        }
-        Log.e("EndTime",System.currentTimeMillis()+"");
+        int startPage = spiderInfo != null ? spiderInfo.startPage : 0;
+        sStartPageCache.put(galleryInfo.gid, startPage);
         return startPage;
     }
 
@@ -772,6 +782,7 @@ public final class SpiderQueen implements Runnable {
         }
         if (spiderInfo != null) {
             spiderInfo.startPage = page;
+            sStartPageCache.put(mGalleryInfo.gid, Math.max(page, 0));
             final SpiderInfo infoToWrite = spiderInfo;
             new AsyncTask<Void, Void, Void>() {
                 @Override
@@ -1199,9 +1210,7 @@ public final class SpiderQueen implements Runnable {
     }
 
     private class SpiderWorker implements Runnable {
-        private Timer downloadSpeedZeroTimeCount;
-
-        private boolean cancelDownload = false;
+        private boolean mDownloadFinished = false;
 
         private final long mGid;
 
@@ -1279,55 +1288,81 @@ public final class SpiderQueen implements Runnable {
                 String imageUrl = null;
                 String localShowKey;
 
-                // Check show key
-                synchronized (showKeyLock) {
-                    localShowKey = showKey.get();
-                    if (localShowKey == null || forceHtml) {
-                        if (!hitomi && leakSkipHathKey) {
-                            break;
+                // Hitomi has no shared showKey; avoid serializing concurrent page URL lookups.
+                if (hitomi) {
+                    pageUrl = getPageUrl(gid, index, pToken, pageUrl, skipHathKey);
+                    try {
+                        GalleryPageParser.Result result = fetchPageResultFromHtml(index, pageUrl);
+                        imageUrl = result.imageUrl;
+                        skipHathKey = result.skipHathKey;
+                        originImageUrl = result.originImageUrl;
+                        localShowKey = result.showKey;
+                    } catch (Image509Exception e) {
+                        error = GetText.getString(R.string.error_509);
+                        break;
+                    } catch (Throwable e) {
+                        ExceptionUtils.throwIfFatal(e);
+                        error = ExceptionUtils.getReadableString(e);
+                        if (!Thread.currentThread().isInterrupted() && !(e instanceof InterruptedException)) {
+                            forceHtml = true;
+                            continue;
                         }
+                        if (e instanceof InterruptedException) Thread.currentThread().interrupt();
+                        interrupt = Thread.currentThread().isInterrupted();
+                        break;
+                    }
 
-                        // Try to get show key
-                        pageUrl = getPageUrl(gid, index, pToken, pageUrl, skipHathKey);
-                        try {
-                            GalleryPageParser.Result result = fetchPageResultFromHtml(index, pageUrl);
-                            imageUrl = result.imageUrl;
-                            skipHathKey = result.skipHathKey;
-                            originImageUrl = result.originImageUrl;
-                            localShowKey = result.showKey;
+                    if (Thread.currentThread().isInterrupted()) {
+                        error = "Interrupted";
+                        interrupt = true;
+                        break;
+                    }
+                } else {
+                    synchronized (showKeyLock) {
+                        localShowKey = showKey.get();
+                        if (localShowKey == null || forceHtml) {
+                            if (leakSkipHathKey) {
+                                break;
+                            }
 
-                            if (!TextUtils.isEmpty(skipHathKey)) {
-                                if (skipHathKeys.contains(skipHathKey)) {
-                                    // Duplicate skip hath key
-                                    leakSkipHathKey = true;
+                            // Try to get show key
+                            pageUrl = getPageUrl(gid, index, pToken, pageUrl, skipHathKey);
+                            try {
+                                GalleryPageParser.Result result = fetchPageResultFromHtml(index, pageUrl);
+                                imageUrl = result.imageUrl;
+                                skipHathKey = result.skipHathKey;
+                                originImageUrl = result.originImageUrl;
+                                localShowKey = result.showKey;
+
+                                if (!TextUtils.isEmpty(skipHathKey)) {
+                                    if (skipHathKeys.contains(skipHathKey)) {
+                                        // Duplicate skip hath key
+                                        leakSkipHathKey = true;
+                                    } else {
+                                        skipHathKeys.add(skipHathKey);
+                                    }
                                 } else {
-                                    skipHathKeys.add(skipHathKey);
+                                    leakSkipHathKey = true;
                                 }
-                            } else {
-                                leakSkipHathKey = true;
+
+                                showKey.lazySet(result.showKey);
+                            } catch (Image509Exception e) {
+                                error = GetText.getString(R.string.error_509);
+                                break;
+                            } catch (Throwable e) {
+                                ExceptionUtils.throwIfFatal(e);
+                                error = ExceptionUtils.getReadableString(e);
+                                if (e instanceof InterruptedException) Thread.currentThread().interrupt();
+                                interrupt = Thread.currentThread().isInterrupted();
+                                break;
                             }
 
-                            showKey.lazySet(result.showKey);
-                        } catch (Image509Exception e) {
-                            error = GetText.getString(R.string.error_509);
-                            break;
-                        } catch (Throwable e) {
-                            ExceptionUtils.throwIfFatal(e);
-                            error = ExceptionUtils.getReadableString(e);
-                            if (hitomi && !Thread.currentThread().isInterrupted() && !(e instanceof InterruptedException)) {
-                                forceHtml = true;
-                                continue;
+                            // Check interrupted
+                            if (Thread.currentThread().isInterrupted()) {
+                                error = "Interrupted";
+                                interrupt = true;
+                                break;
                             }
-                            if (e instanceof InterruptedException) Thread.currentThread().interrupt();
-                            interrupt = Thread.currentThread().isInterrupted();
-                            break;
-                        }
-
-                        // Check interrupted
-                        if (Thread.currentThread().isInterrupted()) {
-                            error = "Interrupted";
-                            interrupt = true;
-                            break;
                         }
                     }
                 }
@@ -1469,6 +1504,9 @@ public final class SpiderQueen implements Runnable {
                     }
 
                     OutputStreamPipe osPipe = null;
+                    long receivedSize = 0;
+                    boolean sawBinaryByte = false;
+                    boolean incomplete = false;
                     try {
                         // Get out put pipe
                         osPipe = mSpiderDen.openOutputStreamPipe(index, extension);
@@ -1486,39 +1524,25 @@ public final class SpiderQueen implements Runnable {
                         OutputStream os = osPipe.open();
 
                         final byte[] data = new byte[1024 * 4];
-                        long receivedSize = 0;
-                        long receiveBytesBefore = 0;
 
                         while (!Thread.currentThread().isInterrupted()) {
                             int bytesRead = is.read(data);
                             if (bytesRead == -1) {
-                                response.close();
                                 break;
+                            }
+                            if (!sawBinaryByte) {
+                                for (int k = 0; k < bytesRead; k++) {
+                                    if ((data[k] & 0xFF) > 126) {
+                                        sawBinaryByte = true;
+                                        break;
+                                    }
+                                }
                             }
                             os.write(data, 0, bytesRead);
                             receivedSize += bytesRead;
                             // Update page percent
                             if (contentLength > 0) {
                                 mPagePercentMap.put(index, (float) receivedSize / contentLength);
-                            }
-                            if (receivedSize == receiveBytesBefore) {
-                                if (downloadSpeedZeroTimeCount == null) {
-                                    try {
-                                        downloadSpeedZeroTimeCount = new Timer();
-                                        cancelDownload = false;
-                                        downloadSpeedZeroTimeCount.schedule(new TimeCount(), 3000);
-                                    } catch (Throwable e) {
-                                        Analytics.recordException(e);
-                                    }
-                                }
-                                if (cancelDownload) {
-                                    cancelTimeCount();
-                                    response.close();
-                                    break;
-                                }
-                            } else {
-                                cancelTimeCount();
-                                receiveBytesBefore = receivedSize;
                             }
                             // Notify listener
                             notifyPageDownload(index, contentLength, receivedSize, bytesRead);
@@ -1531,52 +1555,16 @@ public final class SpiderQueen implements Runnable {
                                 Log.e(TAG, "Can't download all of image data");
                                 error = "Incomplete";
                                 forceHtml = true;
-                                continue;
+                                incomplete = true;
                             } else if (receivedSize > contentLength) {
                                 Log.w(TAG, "Received data is more than contentLength");
                             }
                         }
                     } finally {
-                        cancelTimeCount();
+                        response.close();
                         if (osPipe != null) {
                             osPipe.close();
                             osPipe.release();
-                        }
-                    }
-
-                    InputStreamPipe isPipe = null;
-                    try {
-                        // Get InputStreamPipe
-                        isPipe = mSpiderDen.openInputStreamPipe(index);
-                        if (isPipe == null) {
-                            // Can't get pipe
-                            error = GetText.getString(R.string.error_reading_failed);
-                            break;
-                        }
-
-                        // Check plain txt
-                        isPipe.obtain();
-                        InputStream inputStream = new BufferedInputStream(isPipe.open());
-                        boolean isPlainTxt = true;
-                        for (; ; ) {
-                            int b = inputStream.read();
-                            if (b == -1) {
-                                break;
-                            }
-                            if (b > 126) {
-                                isPlainTxt = false;
-                                break;
-                            }
-                        }
-                        if (isPlainTxt) {
-                            error = GetText.getString(R.string.error_reading_failed);
-                            forceHtml = true;
-                            continue;
-                        }
-                    } finally {
-                        if (isPipe != null) {
-                            isPipe.close();
-                            isPipe.release();
                         }
                     }
 
@@ -1585,6 +1573,17 @@ public final class SpiderQueen implements Runnable {
                         interrupt = true;
                         error = "Interrupted";
                         break;
+                    }
+
+                    if (incomplete) {
+                        continue;
+                    }
+
+                    if (receivedSize == 0 || !sawBinaryByte) {
+                        mSpiderDen.remove(index);
+                        error = GetText.getString(R.string.error_reading_failed);
+                        forceHtml = true;
+                        continue;
                     }
 
                     if (DEBUG_LOG) {
@@ -1682,7 +1681,7 @@ public final class SpiderQueen implements Runnable {
                     if (i >= 0) {
                         String pToken = spiderInfo.pTokenMap.valueAt(i);
                         if (SpiderInfo.TOKEN_FAILED.equals(pToken)) {
-                            spiderInfo.pTokenMap.remove(i);
+                            spiderInfo.pTokenMap.removeAt(i);
                         }
                     }
                 }
@@ -1764,25 +1763,20 @@ public final class SpiderQueen implements Runnable {
             return downloadImage(mGid, index, pToken, previousPToken, force);
         }
 
-        private void cancelTimeCount() {
-            if (downloadSpeedZeroTimeCount != null) {
-                downloadSpeedZeroTimeCount.cancel();
-                downloadSpeedZeroTimeCount = null;
-            }
-            cancelDownload = false;
-        }
-
         @Override
-        @SuppressWarnings("StatementWithEmptyBody")
         public void run() {
             if (DEBUG_LOG) {
                 Log.i(TAG, Thread.currentThread().getName() + ": start");
             }
 
-            mSpiderDen.prepareDownloadStorage();
-
-            while (mSpiderDen.isReady() && !Thread.currentThread().isInterrupted() && runInternal())
-                ;
+            while (!Thread.currentThread().isInterrupted()) {
+                if (!mSpiderDen.isReady()) {
+                    mSpiderDen.prepareDownloadStorage();
+                }
+                if (!mSpiderDen.isReady() || !runInternal()) {
+                    break;
+                }
+            }
 
             boolean finish;
             // Clear in spider worker array
@@ -1798,22 +1792,9 @@ public final class SpiderQueen implements Runnable {
             if (finish) {
                 notifyFinish();
             }
-            cancelTimeCount();
             if (DEBUG_LOG) {
                 Log.i(TAG, Thread.currentThread().getName() + ": end");
             }
-        }
-
-        private class TimeCount extends TimerTask {
-            public TimeCount() {
-
-            }
-
-            @Override
-            public void run() {
-                cancelDownload = true;
-            }
-
         }
     }
 
@@ -1872,35 +1853,31 @@ public final class SpiderQueen implements Runnable {
 
                 Image image = null;
                 String error = null;
-                InputStream is;
+                InputStream is = null;
 
                 pipe.obtain();
                 try {
-                    is = pipe.open();
-                } catch (IOException e) {
-                    // Can't open pipe
-                    error = GetText.getString(R.string.error_reading_failed);
-                    is = null;
-                    pipe.close();
-                    pipe.release();
-                }
-
-                if (is != null) {
                     try {
-                        image = Image.decode((FileInputStream) is, false);
-                    } catch (OutOfMemoryError e){
-                        Analytics.recordException(e);
-                    } finally {
+                        is = pipe.open();
+                    } catch (IOException e) {
+                        error = GetText.getString(R.string.error_reading_failed);
+                        is = null;
+                    }
+
+                    if (is != null) {
                         try {
-                            is.close();
-                        } catch (IOException e) {
-                            Log.e(TAG, "解码失败", e);
+                            image = Image.decode(is, false);
+                        } catch (OutOfMemoryError e) {
                             Analytics.recordException(e);
                         }
+                        if (image == null) {
+                            error = GetText.getString(R.string.error_decoding_failed);
+                        }
                     }
-                    if (image == null) {
-                        error = GetText.getString(R.string.error_decoding_failed);
-                    }
+                } finally {
+                    IOUtils.closeQuietly(is);
+                    pipe.close();
+                    pipe.release();
                 }
 
                 // Notify

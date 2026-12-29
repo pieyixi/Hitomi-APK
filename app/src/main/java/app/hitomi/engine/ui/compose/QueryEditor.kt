@@ -343,17 +343,55 @@ class QueryEditorController(
     }
 }
 
+private data class CachedSuggestions(val items: List<Suggestion>, val fetchedAtNs: Long)
+
+private const val SUGGESTION_CACHE_TTL_NS = 5 * 60_000_000_000L
+
+private val suggestionCache = androidx.collection.LruCache<String, CachedSuggestions>(128)
+
+private fun getCachedSuggestions(query: String): List<Suggestion>? {
+    val key = query.lowercase()
+    return suggestionCache.get(key)?.takeIf {
+        System.nanoTime() - it.fetchedAtNs < SUGGESTION_CACHE_TTL_NS
+    }?.items
+}
+
 /**
  * What Hitomi's tag index offers for [query]. A 404 is the index answering that
  * it has nothing filed under that prefix; anything else is a failure to reach
  * it, which the reader is told about rather than shown an empty list.
  */
-private suspend fun suggestionsFor(query: String): List<Suggestion> =
-    try {
+private suspend fun suggestionsFor(query: String): List<Suggestion> {
+    val key = query.lowercase()
+    getCachedSuggestions(key)?.let { return it }
+    val result = try {
         hitomiClient.getSuggestionsForQuery(query)
     } catch (e: HitomiResponseException) {
         if (e.statusCode == HttpStatusCode.NotFound.value) emptyList() else throw e
     }
+    suggestionCache.put(key, CachedSuggestions(result, System.nanoTime()))
+    return result
+}
+
+private fun isAsciiOnly(text: String): Boolean = text.all { it.code <= 127 }
+
+private fun peekCachedSuggestions(namespace: String?, tag: String): List<SearchQuery.Tag>? {
+    fun queryFor(term: String) = if (namespace == null) term else "$namespace:$term"
+    val typedItems = if (isAsciiOnly(tag)) {
+        getCachedSuggestions(queryFor(tag)) ?: return null
+    } else {
+        emptyList()
+    }
+    val translatedItems = translations.tagsMatchingTranslation(tag).flatMap { englishTag ->
+        val cached = getCachedSuggestions(queryFor(englishTag)) ?: return null
+        cached.filter { it.s.equals(englishTag, ignoreCase = true) }
+            .sortedByDescending { it.t }
+    }
+    return (typedItems + translatedItems)
+        .map { SearchQuery.Tag(it.n.ifEmpty { null }, it.s) }
+        .distinct()
+        .filterNot { it.namespace == namespace && it.tag == tag }
+}
 
 /**
  * Tags to offer for a partly typed [tag], from Hitomi's index and -- since that
@@ -364,7 +402,11 @@ private suspend fun suggestTags(namespace: String?, tag: String): List<SearchQue
     coroutineScope {
         fun queryFor(term: String) = if (namespace == null) term else "$namespace:$term"
 
-        val typed = async { suggestionsFor(queryFor(tag)) }
+        val typed = if (isAsciiOnly(tag)) {
+            async { suggestionsFor(queryFor(tag)) }
+        } else {
+            null
+        }
 
         val translated = translations.tagsMatchingTranslation(tag).map { englishTag ->
             async {
@@ -374,7 +416,7 @@ private suspend fun suggestTags(namespace: String?, tag: String): List<SearchQue
             }
         }
 
-        (listOf(typed) + translated)
+        (listOfNotNull(typed) + translated)
             .awaitAll()
             .flatten()
             .map { SearchQuery.Tag(it.n.ifEmpty { null }, it.s) }
@@ -399,11 +441,20 @@ internal fun TagSuggestionList(
     var lastReportedFailure: String? by remember { mutableStateOf(null) }
 
     LaunchedEffect(namespace, tag) {
+        if (showPresets) {
+            suggestionList = null
+            return@LaunchedEffect
+        }
+
+        val cached = peekCachedSuggestions(namespace, tag)
+        if (cached != null) {
+            suggestionList = Result.success(cached)
+            return@LaunchedEffect
+        }
+
         suggestionList = null
 
-        if (showPresets) return@LaunchedEffect
-
-        delay(200) // debounce keystrokes
+        delay(120) // debounce keystrokes
 
         suggestionList = withContext(Dispatchers.IO) {
             try {
@@ -611,17 +662,29 @@ private fun TagTextField(
         textStyle = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         decorationBox = { innerTextField ->
-            Box(
+            Row(
                 Modifier.fillMaxSize()
                     .border(if (fieldFocused) 2.dp else 1.dp,
                         if (fieldFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                         RoundedCornerShape(4.dp))
                     .padding(horizontal = 8.dp),
-                contentAlignment = Alignment.CenterStart,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (textFieldValue.text.isEmpty()) Text(stringResource(R.string.search_tag_input_hint),
-                    style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                innerTextField()
+                if (namespace != null) {
+                    Text(
+                        text = "$namespace:",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (namespace == null && textFieldValue.text.isEmpty()) Text(
+                        stringResource(R.string.search_tag_input_hint),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    innerTextField()
+                }
             }
         },
         modifier = modifier.height(40.dp)

@@ -16,8 +16,10 @@
 package app.hitomi.preference
 
 import android.app.Activity
-import app.hitomi.core.app.ProgressDialog
 import android.content.Context
+import android.content.ContextWrapper
+import app.hitomi.Analytics
+import app.hitomi.core.app.ProgressDialog
 import android.os.Handler
 import android.os.Looper
 import android.os.Parcel
@@ -25,7 +27,6 @@ import android.os.Parcelable
 import android.util.AttributeSet
 import android.widget.Toast
 import androidx.preference.Preference
-import com.google.firebase.crashlytics.FirebaseCrashlytics
 import app.hitomi.EhApplication
 import app.hitomi.EhDB
 import app.hitomi.R
@@ -129,7 +130,7 @@ class RestoreDownloadPreference : Preference {
                 restoreItem.dirname = file.getName()
                 return restoreItem
             } catch (e: IOException) {
-                FirebaseCrashlytics.getInstance().recordException(e)
+                Analytics.recordException(e)
                 return null
             } finally {
                 IOUtils.closeQuietly(`is`)
@@ -185,13 +186,21 @@ class RestoreDownloadPreference : Preference {
             mHandler.post { onProgressUpdate(progress, max) }
         }
 
+        private fun findActivity(context: Context?): Activity? {
+            var current = context
+            while (current is ContextWrapper) {
+                if (current is Activity) {
+                    return current
+                }
+                current = current.baseContext
+            }
+            return null
+        }
+
         val isContextValid: Boolean
             get() {
-                if (mContext is Activity) {
-                    val activity = mContext
-                    return !activity.isFinishing() && !activity.isDestroyed()
-                }
-                return true
+                val activity = findActivity(mContext) ?: return false
+                return !activity.isFinishing && !activity.isDestroyed
             }
 
         fun dismissProgressDialog() {
@@ -270,9 +279,7 @@ class RestoreDownloadPreference : Preference {
                         Toast.LENGTH_SHORT
                     ).show()
 
-                    if (this.isContextValid) {
-                        (mContext as Activity).setResult(Activity.RESULT_OK)
-                    }
+                    findActivity(mContext)?.takeIf { !it.isFinishing && !it.isDestroyed }?.setResult(Activity.RESULT_OK)
                 }
             }
         }

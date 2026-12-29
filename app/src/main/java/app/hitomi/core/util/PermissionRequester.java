@@ -17,7 +17,6 @@
 package app.hitomi.core.util;
 
 import android.app.Activity;
-import android.content.DialogInterface;
 import android.content.pm.PackageManager;
 
 import androidx.appcompat.app.AlertDialog;
@@ -25,14 +24,13 @@ import androidx.core.app.ActivityCompat;
 
 import app.hitomi.callBack.PermissionCallBack;
 
+import java.lang.ref.WeakReference;
+
 public class PermissionRequester {
 
-    private static PermissionCallBack callback;
+    private static WeakReference<PermissionCallBack> callbackRef;
+    private static int pendingRequestCode = -1;
 
-    /**
-     * @return true for there no need to request, do your work it now.
-     * false for do in {@link ActivityCompat.OnRequestPermissionsResultCallback#onRequestPermissionsResult(int, String[], int[])}
-     */
     public static boolean request(final Activity activity, final String permission, String rationale, final int requestCode) {
         if (!(activity instanceof ActivityCompat.OnRequestPermissionsResultCallback)) {
             throw new IllegalStateException("The Activity must implement ActivityCompat.OnRequestPermissionsResultCallback");
@@ -47,8 +45,8 @@ public class PermissionRequester {
             new AlertDialog.Builder(activity)
                     .setMessage(rationale)
                     .setPositiveButton(android.R.string.ok,
-                            (dialog, which)
-                                    -> requestPermissions(activity, new String[]{permission}, requestCode)).setNegativeButton(android.R.string.cancel, null)
+                            (dialog, which) -> requestPermissions(activity, new String[]{permission}, requestCode))
+                    .setNegativeButton(android.R.string.cancel, null)
                     .show();
         } else {
             return requestPermissions(activity, new String[]{permission}, requestCode);
@@ -56,36 +54,52 @@ public class PermissionRequester {
         return false;
     }
 
-    /**
-     * @return true for there no need to request, do your work it now.
-     * false for do in {@link ActivityCompat.OnRequestPermissionsResultCallback#onRequestPermissionsResult(int, String[], int[])}
-     */
     public static boolean request(final Activity activity, final String permission,
                                   String rationale, final int requestCode,
                                   PermissionCallBack permissionCallBack) {
         if (!(activity instanceof ActivityCompat.OnRequestPermissionsResultCallback)) {
             throw new IllegalStateException("The Activity must implement ActivityCompat.OnRequestPermissionsResultCallback");
         }
-        PermissionRequester.callback = permissionCallBack;
         if (ActivityCompat.checkSelfPermission(activity, permission)
                 == PackageManager.PERMISSION_GRANTED) {
-            if (callback != null)
-                callback.agree(requestCode);
+            if (permissionCallBack != null) {
+                permissionCallBack.agree(requestCode);
+            }
             return true;
         }
+
+        callbackRef = permissionCallBack != null ? new WeakReference<>(permissionCallBack) : null;
+        pendingRequestCode = requestCode;
 
         if (ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)) {
             new AlertDialog.Builder(activity)
                     .setMessage(rationale)
                     .setPositiveButton(android.R.string.ok,
-                            (dialog, which)
-                                    -> requestPermissions(activity, new String[]{permission}, requestCode)).setNegativeButton(android.R.string.cancel, null)
+                            (dialog, which) -> requestPermissions(activity, new String[]{permission}, requestCode))
+                    .setNegativeButton(android.R.string.cancel, (dialog, which) -> clearCallback())
                     .show();
         } else {
             return requestPermissions(activity, new String[]{permission}, requestCode);
         }
 
         return false;
+    }
+
+    public static void onRequestPermissionsResult(int requestCode, int[] grantResults) {
+        if (requestCode != pendingRequestCode) {
+            return;
+        }
+        PermissionCallBack cb = callbackRef != null ? callbackRef.get() : null;
+        clearCallback();
+        if (cb != null && grantResults != null && grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            cb.agree(requestCode);
+        }
+    }
+
+    public static void clearCallback() {
+        callbackRef = null;
+        pendingRequestCode = -1;
     }
 
     private static boolean requestPermissions(
@@ -95,9 +109,8 @@ public class PermissionRequester {
     ) {
         try {
             ActivityCompat.requestPermissions(activity, permissions, requestCode);
-            if (callback != null)
-                callback.agree(requestCode);
         } catch (Throwable t) {
+            clearCallback();
             ExceptionUtils.throwIfFatal(t);
         }
         return false;

@@ -98,6 +98,9 @@ abstract class GalleryAdapterNew extends RecyclerView.Adapter<GalleryAdapterNew.
         mPaddingTopSB = resources.getDimensionPixelOffset(R.dimen.gallery_padding_top_search_bar);
         mShowFavourite = showFavourited;
 
+        mRecyclerView.setHasFixedSize(true);
+        mRecyclerView.setItemViewCacheSize(12);
+        setHasStableIds(true);
         mRecyclerView.setAdapter(this);
         mRecyclerView.setLayoutManager(mLayoutManager);
 
@@ -218,6 +221,12 @@ abstract class GalleryAdapterNew extends RecyclerView.Adapter<GalleryAdapterNew.
         return mType;
     }
 
+    @Override
+    public long getItemId(int position) {
+        GalleryInfo gi = getDataAt(position);
+        return gi != null && gi.gid > 0 ? gi.gid : RecyclerView.NO_ID;
+    }
+
     @Nullable
     public GalleryInfo getDataAt(int position) {
         return null;
@@ -255,23 +264,23 @@ abstract class GalleryAdapterNew extends RecyclerView.Adapter<GalleryAdapterNew.
                     holder.pages.setText(null);
                     holder.pages.setVisibility(View.GONE);
                 } else {
-                    if (Settings.getShowReadProgress()){
-                        executor.submit(()->{
-                            int startPage = SpiderQueen.findStartPage(mInflater.getContext(), gi);
-                            handler.post(()->{
-                                if (holder.boundGid != gi.gid) return;
-                                String text;
-                                if (startPage > 0) {
-                                    text = startPage + 1 + "/" + gi.pages + "P";
-                                    holder.pages.setText(text);
-                                } else {
-                                    text = "0/" + gi.pages + "P";
-                                    holder.pages.setText(text);
-                                }
+                    if (Settings.getShowReadProgress()) {
+                        Integer cachedStartPage = SpiderQueen.getCachedStartPage(gi.gid);
+                        if (cachedStartPage != null) {
+                            holder.pages.setText((cachedStartPage > 0 ? cachedStartPage + 1 : 0) + "/" + gi.pages + "P");
+                        } else {
+                            holder.pages.setText(gi.pages + "P");
+                            executor.submit(() -> {
+                                int startPage = SpiderQueen.findStartPage(mInflater.getContext(), gi);
+                                handler.post(() -> {
+                                    if (holder.boundGid != gi.gid) return;
+                                    holder.pages.setText((startPage > 0 ? startPage + 1 : 0) + "/" + gi.pages + "P");
+                                });
                             });
-                        });
+                        }
+                    } else {
+                        holder.pages.setText(gi.pages + "P");
                     }
-                    holder.pages.setText(new StringBuffer(gi.pages + "P"));
                     holder.pages.setVisibility(View.VISIBLE);
                 }
                 if (TextUtils.isEmpty(gi.simpleLanguage)) {

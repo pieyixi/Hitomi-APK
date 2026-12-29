@@ -70,7 +70,7 @@ suspend fun HitomiClient.getGalleryBlock(galleryID: Int) : GalleryBlock {
     return GalleryBlock(
         galleryID,
         "",
-        listOf(urlFromUrlFromHash(galleryID, info.files.first(), "webpbigtn", "webp", "tn")),
+        info.files.firstOrNull()?.let { listOf(urlFromUrlFromHash(galleryID, it, "webpbigtn", "webp", "tn")) }.orEmpty(),
         info.title,
         info.artists?.map { it.artist }.orEmpty(),
         info.parodys?.map { it.parody }.orEmpty(),

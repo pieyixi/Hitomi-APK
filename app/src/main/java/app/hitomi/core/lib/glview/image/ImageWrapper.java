@@ -23,7 +23,6 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 
 import app.hitomi.core.lib.image.Image;
-import app.hitomi.core.lib.image.Image1;
 
 /**
  * A wrapper for {@link Image1}. It is useful for multi-usage.

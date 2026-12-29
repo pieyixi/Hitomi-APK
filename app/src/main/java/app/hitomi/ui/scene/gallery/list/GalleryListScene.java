@@ -98,7 +98,6 @@ import app.hitomi.event.SomethingNeedRefresh;
 import app.hitomi.ui.CommonOperations;
 import app.hitomi.ui.GalleryActivity;
 import app.hitomi.ui.MainActivity;
-import app.hitomi.ui.TagSelectorActivity;
 import app.hitomi.ui.dialog.SelectItemWithIconAdapter;
 import app.hitomi.ui.scene.BaseScene;
 import app.hitomi.ui.scene.EhCallback;
@@ -239,9 +238,6 @@ public final class GalleryListScene extends BaseScene
 
     private ExecutorService executorService;
 
-    private BookmarksDraw mBookmarksDraw;
-    private SubscriptionDraw mSubscriptionDraw;
-
     @Nullable
     private final Animator.AnimatorListener mActionFabAnimatorListener = new SimpleAnimatorListener() {
         @Override
@@ -264,6 +260,7 @@ public final class GalleryListScene extends BaseScene
 
     private int mHideActionFabSlop;
     private boolean mShowActionFab = true;
+    private int mLastPrefetchedPage = -1;
 
     @Nullable
     private final RecyclerView.OnScrollListener mOnScrollListener = new RecyclerView.OnScrollListener() {
@@ -277,6 +274,25 @@ public final class GalleryListScene extends BaseScene
                 hideActionFab();
             } else if (dy <= -mHideActionFabSlop / 2) {
                 showActionFab();
+            }
+            if (dy > 0 && mHelper != null && mAdapter != null && mUrlBuilder != null && !mHelper.hasPartialFirstPage()) {
+                RecyclerView.LayoutManager lm = recyclerView.getLayoutManager();
+                if (lm != null) {
+                    int total = mAdapter.getItemCount();
+                    int lastVisible = com.hippo.easyrecyclerview.LayoutManagerUtils.getLastVisibleItemPosition(lm);
+                    int nextPage = mHelper.getEndPage();
+                    int pages = mHelper.getPages();
+                    if (total > 0 && lastVisible >= (int) (total * 0.5f)
+                            && nextPage > 0 && (pages <= 0 || nextPage < pages)
+                            && nextPage != mLastPrefetchedPage) {
+                        mLastPrefetchedPage = nextPage;
+                        int savedPage = mUrlBuilder.getPageIndex();
+                        mUrlBuilder.setPageIndex(nextPage);
+                        String prefetchUrl = mUrlBuilder.build();
+                        mUrlBuilder.setPageIndex(savedPage);
+                        app.hitomi.integration.HitomiBridge.prefetch(prefetchUrl, mUrlBuilder.getMode());
+                    }
+                }
             }
         }
     };
@@ -813,7 +829,11 @@ public final class GalleryListScene extends BaseScene
         if (gi == null || gi.pendingLoad) return;
         LoadImageViewNew thumb = view.findViewById(R.id.thumb_new);
         if (thumb.mFailed) {
-            thumb.load();
+            if (gi.thumb != null) {
+                thumb.load(app.hitomi.client.EhCacheKeyFactory.getThumbKey(gi.gid), gi.thumb, true);
+            } else {
+                thumb.load();
+            }
             return;
         }
 
@@ -1000,6 +1020,15 @@ public final class GalleryListScene extends BaseScene
     public void onDestroyView() {
         mPupilSearchOverlay = null;
         if (mHelper != null) mHelper.cancelListRequest();
+        if (popupWindow != null && popupWindow.isShowing()) {
+            popupWindow.dismiss();
+        }
+        popupWindow = null;
+        if (alertDialog != null && alertDialog.isShowing()) {
+            alertDialog.dismiss();
+        }
+        alertDialog = null;
+        tagDialog = null;
         super.onDestroyView();
 
         if (null != mShowcaseView) {
@@ -1158,31 +1187,8 @@ public final class GalleryListScene extends BaseScene
         return null;
     }
 
-    @SuppressLint({"RtlHardcoded", "NonConstantResourceId"})
-    private View bookmarksViewBuild(LayoutInflater inflater) {
-        Context context = getEHContext();
-        if (context == null) {
-            return new View(null);
-        }
-        mBookmarksDraw = new BookmarksDraw(getEHContext(), inflater, ehTags);
-        return mBookmarksDraw.onCreate(this);
-    }
-
-    private View subscriptionViewBuild(LayoutInflater inflater) {
-        Context context = getEHContext();
-        if (context == null) {
-            return null;
-        }
-        mSubscriptionDraw = new SubscriptionDraw(getEHContext(), inflater, mClient, getTag(), ehTags);
-        return mSubscriptionDraw.onCreate(drawPager, getActivity2(), this);
-    }
-
     @Override
     public void setTagList(UserTagList tagList) {
-        if (mSubscriptionDraw == null) {
-            return;
-        }
-        mSubscriptionDraw.setUserTagList(tagList);
     }
 
     @Override
@@ -1226,22 +1232,6 @@ public final class GalleryListScene extends BaseScene
      */
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void onQuickSearchDataChanged(SomethingNeedRefresh refresh) {
-        if (drawPager == null || !refresh.isBookmarkDrawNeed()) {
-            return;
-        }
-        LayoutInflater inflater = getLayoutInflater();
-        bookmarksView = bookmarksViewBuild(inflater);
-        if (subscriptionView == null) {
-            subscriptionView = subscriptionViewBuild(inflater);
-        }
-        List<View> views = new ArrayList<>();
-
-        views.add(bookmarksView);
-        views.add(subscriptionView);
-
-        DrawViewPagerAdapter pagerAdapter = new DrawViewPagerAdapter(views);
-
-        drawPager.setAdapter(pagerAdapter);
     }
 
     private boolean checkDoubleClickExit() {
@@ -1314,14 +1304,6 @@ public final class GalleryListScene extends BaseScene
     public void onResume() {
         super.onResume();
         if (mPupilSearchOverlay != null) mPupilSearchOverlay.setCovered(false);
-        if (mBookmarksDraw == null) {
-            return;
-        }
-        mBookmarksDraw.resume();
-        if (mSubscriptionDraw == null) {
-            return;
-        }
-        mSubscriptionDraw.resume();
     }
 
     @Override
@@ -2023,13 +2005,6 @@ public final class GalleryListScene extends BaseScene
 
     @Override
     public void onOpenTagSelector() {
-        Context context = getContext();
-        if (context != null) {
-            Intent intent = new Intent(context, TagSelectorActivity.class);
-            // Launch the visual tag selector interface via the registered launcher
-            // 通过注册的启动器打开可视化标签选择界面
-            mTagSelectorLauncher.launch(intent);
-        }
     }
 
     // SearchBarMover.Helper
@@ -2285,6 +2260,9 @@ public final class GalleryListScene extends BaseScene
                 return;
             }
 
+            if (page == 0 && (type == TYPE_REFRESH || type == TYPE_SOMEWHERE)) {
+                mLastPrefetchedPage = -1;
+            }
             mUrlBuilder.setPageIndex(page);
             if (ListUrlBuilder.MODE_IMAGE_SEARCH == mUrlBuilder.getMode()) {
                 EhRequest request = new EhRequest();

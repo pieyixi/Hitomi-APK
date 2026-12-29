@@ -31,19 +31,25 @@ import app.hitomi.engine.settings
 
 private const val TRANSLATIONS_DIR = "tags"
 
-var translations: Map<String, String> by mutableStateOf(run {
-    updateTranslations()
-    emptyMap()
-})
+private class IndexedTranslation(val tag: String, val lowerTranslation: String)
+
+@Volatile
+private var indexedTranslations: List<IndexedTranslation> = emptyList()
+
+var translations: Map<String, String> by mutableStateOf(emptyMap())
     private set
 
 fun updateTranslations() = CoroutineScope(Dispatchers.IO).launch {
-    translations = kotlin.runCatching {
+    val loaded = kotlin.runCatching {
         loadTranslations(
             settings.value.tagTranslation
                 .ifEmpty { Locale.getDefault().toLanguageTag().substringBefore('-') }
         )
     }.getOrElse { emptyMap() }
+    indexedTranslations = loaded.map { (tag, value) ->
+        IndexedTranslation(tag, value.lowercase())
+    }
+    translations = loaded
 }
 
 private val emojiRegex = Regex("[\\p{So}\\p{Cn}\\u200D\\uFE0F\\u20E3]+")
@@ -71,6 +77,17 @@ fun Map<String, String>.tagsMatchingTranslation(term: String, limit: Int = 5): L
     val needle = term.trim().lowercase()
 
     if (needle.isEmpty()) return emptyList()
+
+    val indexed = indexedTranslations
+    if (this === translations && indexed.isNotEmpty()) {
+        val matches = ArrayList<Pair<Int, String>>()
+        for (entry in indexed) {
+            val idx = entry.lowerTranslation.indexOf(needle)
+            if (idx >= 0) matches.add(idx to entry.tag)
+        }
+        matches.sortWith(compareBy({ it.first }, { it.second }))
+        return matches.take(limit).map { it.second }
+    }
 
     return this
         .mapNotNull { (tag, translation) ->

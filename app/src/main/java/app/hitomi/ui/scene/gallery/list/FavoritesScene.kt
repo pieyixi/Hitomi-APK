@@ -216,6 +216,7 @@ class FavoritesScene : BaseScene(), EasyRecyclerView.OnItemClickListener,
         if (mUrlBuilder == null) {
             mUrlBuilder = FavListUrlBuilder()
         }
+        mUrlBuilder!!.setFavCat(FavListUrlBuilder.FAV_CAT_LOCAL)
         mSearchMode = savedInstanceState.getBoolean(KEY_SEARCH_MODE)
         mHasFirstRefresh = savedInstanceState.getBoolean(KEY_HAS_FIRST_REFRESH)
         mFavCountArray = savedInstanceState.getIntArray(KEY_FAV_COUNT_ARRAY)
@@ -317,6 +318,7 @@ class FavoritesScene : BaseScene(), EasyRecyclerView.OnItemClickListener,
         mFabLayout!!.setHidePrimaryFab(false)
         mFabLayout!!.setOnClickFabListener(this)
         mFabLayout!!.setOnExpandListener(this)
+        showNormalFabsRunnable.run()
         addAboveSnackView(mFabLayout)
 
         // Restore search mode
@@ -331,14 +333,13 @@ class FavoritesScene : BaseScene(), EasyRecyclerView.OnItemClickListener,
             mHelper!!.firstRefresh()
         }
 
-        guideCollections()
-
         return view
     }
 
     private var observedFavoriteRevision = app.hitomi.engine.bridge.HitomiData.favoriteRevision()
     override fun onResume() {
         super.onResume()
+        mAdapter?.refreshConfiguration(Settings.getListMode())
         val revision = app.hitomi.engine.bridge.HitomiData.favoriteRevision()
         if (revision != observedFavoriteRevision) {
             observedFavoriteRevision = revision
@@ -428,7 +429,10 @@ class FavoritesScene : BaseScene(), EasyRecyclerView.OnItemClickListener,
     }
 
     override fun onDestroyView() {
+        SimpleHandler.getInstance().removeCallbacks(showNormalFabsRunnable)
+        SimpleHandler.getInstance().removeCallbacks(expandFabRunnable)
         super.onDestroyView()
+        sortDialog = null
 
         if (null != mShowcaseView) {
             ViewUtils.removeFromParent(mShowcaseView)
@@ -845,31 +849,9 @@ class FavoritesScene : BaseScene(), EasyRecyclerView.OnItemClickListener,
                 }
 
                 1 -> mHelper!!.refresh()
-                5 -> {
-                    if (mHelper == null || !mHelper!!.canGoTo()) {
-
-                    } else {
-                        val mRandomFavorite = RandomFavorite(context)
-                        mRandomFavorite.execute()
-                    }
-                }
-
-                6 -> {
+                5, 6 -> {
                     val randomFavorite = RandomFavorite()
                     randomFavorite.random()
-                }
-
-                7 -> {
-                    if (mUrlBuilder != null) {
-                        if (sortDialog == null) {
-                            sortDialog = FavoriteListSortDialog(this)
-                        }
-                        if (mUrlBuilder!!.getFavCat() == FavListUrlBuilder.FAV_CAT_LOCAL) {
-                            sortDialog!!.showLocalSort(mResult)
-                        } else {
-                            sortDialog!!.showCloudSort(mResult)
-                        }
-                    }
                 }
             }
             view.setExpanded(false)
@@ -939,6 +921,10 @@ class FavoritesScene : BaseScene(), EasyRecyclerView.OnItemClickListener,
         }
     }
 
+    private val expandFabRunnable: Runnable = Runnable {
+        mFabLayout?.setExpanded(true)
+    }
+
     private val showNormalFabsRunnable: Runnable = object : Runnable {
         override fun run() {
             if (mFabLayout != null) {
@@ -947,9 +933,9 @@ class FavoritesScene : BaseScene(), EasyRecyclerView.OnItemClickListener,
                 mFabLayout!!.setSecondaryFabVisibilityAt(2, false)
                 mFabLayout!!.setSecondaryFabVisibilityAt(3, false)
                 mFabLayout!!.setSecondaryFabVisibilityAt(4, false)
-                mFabLayout!!.setSecondaryFabVisibilityAt(5, true)
+                mFabLayout!!.setSecondaryFabVisibilityAt(5, false)
                 mFabLayout!!.setSecondaryFabVisibilityAt(6, true)
-                mFabLayout!!.setSecondaryFabVisibilityAt(7, true)
+                mFabLayout!!.setSecondaryFabVisibilityAt(7, false)
                 mFabLayout!!.setSecondaryFabVisibilityAt(8, false)
             }
         }
@@ -969,7 +955,7 @@ class FavoritesScene : BaseScene(), EasyRecyclerView.OnItemClickListener,
             mFabLayout!!.setSecondaryFabVisibilityAt(1, false)
             mFabLayout!!.setSecondaryFabVisibilityAt(2, true)
             mFabLayout!!.setSecondaryFabVisibilityAt(3, true)
-            mFabLayout!!.setSecondaryFabVisibilityAt(4, true)
+            mFabLayout!!.setSecondaryFabVisibilityAt(4, false)
             mFabLayout!!.setSecondaryFabVisibilityAt(5, false)
             mFabLayout!!.setSecondaryFabVisibilityAt(6, false)
             mFabLayout!!.setSecondaryFabVisibilityAt(7, false)
@@ -1005,7 +991,8 @@ class FavoritesScene : BaseScene(), EasyRecyclerView.OnItemClickListener,
             showSelectionFabs()
             mFabLayout!!.setAutoCancel(false)
             // Delay expanding action to make layout work fine
-            SimpleHandler.getInstance().post(Runnable { mFabLayout!!.setExpanded(true) })
+            SimpleHandler.getInstance().removeCallbacks(expandFabRunnable)
+            SimpleHandler.getInstance().post(expandFabRunnable)
         }
         if (mHelper != null) {
             mHelper!!.setRefreshLayoutEnable(false)
@@ -1155,6 +1142,13 @@ class FavoritesScene : BaseScene(), EasyRecyclerView.OnItemClickListener,
                     i++
                 }
                 EhDB.removeLocalFavorites(gidArray)
+                val ctx = getEHContext()
+                val router = if (ctx != null) EhApplication.getFavouriteStatusRouter(ctx) else null
+                for (gid in gidArray) {
+                    app.hitomi.engine.bridge.HitomiData.favorite(gid.toInt(), false)
+                    router?.modifyFavourites(gid, -2)
+                }
+                observedFavoriteRevision = app.hitomi.engine.bridge.HitomiData.favoriteRevision()
                 mModifyGiList.clear()
                 mHelper!!.refresh()
             } else { // Delete cloud fav
@@ -1660,7 +1654,10 @@ class FavoritesScene : BaseScene(), EasyRecyclerView.OnItemClickListener,
             super.onPostExecute(info)
 
             //抄onItemClick(EasyRecyclerView parent, View view, int position, long id)的跳轉功能
-            if (info == null) return
+            if (info == null) {
+                mHelper?.showContent()
+                return
+            }
             val args = Bundle()
             args.putString(GalleryDetailScene.KEY_ACTION, GalleryDetailScene.ACTION_GALLERY_INFO)
             args.putParcelable(GalleryDetailScene.KEY_GALLERY_INFO, info)

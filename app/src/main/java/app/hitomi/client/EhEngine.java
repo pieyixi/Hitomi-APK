@@ -304,6 +304,9 @@ public class EhEngine {
     // At least, GalleryInfo contain valid gid and token
     public static List<GalleryInfo> fillGalleryListByApi(@Nullable EhClient.Task task, OkHttpClient okHttpClient,
                                                          List<GalleryInfo> galleryInfoList, String referer) throws Throwable {
+        if (app.hitomi.integration.HitomiBridge.enabled()) {
+            return app.hitomi.integration.HitomiBridge.fillGalleryList(galleryInfoList);
+        }
         // We can only request 25 items one time at most
         final int MAX_REQUEST_SIZE = 25;
         List<GalleryInfo> requestItems = new ArrayList<>(MAX_REQUEST_SIZE);

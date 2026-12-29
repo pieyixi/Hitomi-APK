@@ -27,7 +27,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import app.hitomi.core.content.FileProvider;
+import androidx.core.content.FileProvider;
 import app.hitomi.R;
 import app.hitomi.Settings;
 import app.hitomi.callBack.ImageChangeCallBack;
@@ -138,7 +138,9 @@ public class UserImageChange implements PermissionCallBack {
         popupWindow.setExitTransition(exitTransitionSet);
 
 
-        popupWindow.showAtLocation(rootLayoutInflater.inflate(R.layout.activity_main, null), Gravity.BOTTOM, 0, 0);
+        if (!activity.isFinishing() && !activity.isDestroyed()) {
+            popupWindow.showAtLocation(activity.getWindow().getDecorView(), Gravity.BOTTOM, 0, 0);
+        }
 
     }
 
@@ -185,9 +187,10 @@ public class UserImageChange implements PermissionCallBack {
             return;
         }
         if (requestCode == PICK_PHOTO) {
-            assert data != null;
-            saveImageFromAlbum(data, avatar);
-        } else {
+            if (data != null) {
+                saveImageFromAlbum(data, avatar);
+            }
+        } else if (outputImage != null) {
             saveImageFromCamera(avatar);
         }
 
@@ -207,18 +210,22 @@ public class UserImageChange implements PermissionCallBack {
 
         String imagePath = null;
         Uri uri = data.getData();
+        if (uri == null) {
+            return;
+        }
         if (DocumentsContract.isDocumentUri(activity, uri)) {
             // 如果是document类型的Uri，则通过document id处理
             String docId = DocumentsContract.getDocumentId(uri);
-            assert uri != null;
             if ("com.android.providers.media.documents".equals(uri.getAuthority())) {
-                String id = docId.split(":")[1];
-                // 解析出数字格式的id
-                String selection = MediaStore.Images.Media._ID + "=" + id;
-                imagePath = getImagePath(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, selection);
+                String[] parts = docId.split(":");
+                if (parts.length > 1) {
+                    String id = parts[1];
+                    String selection = MediaStore.Images.Media._ID + "=" + id;
+                    imagePath = getImagePath(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, selection);
+                }
             } else if ("com.android.providers.downloads.documents".equals(uri.getAuthority())) {
                 try {
-                    Uri contentUri = ContentUris.withAppendedId(Uri.parse("content: //downloads/public_downloads"), Long.parseLong(docId));
+                    Uri contentUri = ContentUris.withAppendedId(Uri.parse("content://downloads/public_downloads"), Long.parseLong(docId));
                     imagePath = getImagePath(contentUri, null);
                 }catch (NumberFormatException e){
                     e.printStackTrace();
@@ -226,7 +233,6 @@ public class UserImageChange implements PermissionCallBack {
                 }
             }
         } else {
-            assert uri != null;
             if ("content".equalsIgnoreCase(uri.getScheme())) {
                 // 如果是content类型的Uri，则使用普通方式处理
                 imagePath = getImagePath(uri, null);
@@ -277,14 +283,17 @@ public class UserImageChange implements PermissionCallBack {
         // 通过Uri和selection来获取真实的图片路径
         Cursor cursor = activity.getContentResolver().query(uri, null, selection, null, null);
         if (cursor != null) {
-            if (cursor.moveToFirst()) {
-                int columnIndex = cursor.getColumnIndex(MediaStore.Images.Media.DATA);
-                if (columnIndex == -1){
-                    return null;
+            try {
+                if (cursor.moveToFirst()) {
+                    int columnIndex = cursor.getColumnIndex(MediaStore.Images.Media.DATA);
+                    if (columnIndex == -1) {
+                        return null;
+                    }
+                    path = cursor.getString(columnIndex);
                 }
-                path = cursor.getString(columnIndex);
+            } finally {
+                cursor.close();
             }
-            cursor.close();
         }
         return path;
     }
@@ -299,6 +308,7 @@ public class UserImageChange implements PermissionCallBack {
         if (permissionCode == REQUEST_CAMERA_PERMISSION) {
             Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
             intent.putExtra(MediaStore.EXTRA_OUTPUT, imageUri);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
             activity.startActivityForResult(intent, TAKE_CAMERA);
         }
         if (permissionCode == REQUEST_STORAGE_PERMISSION) {

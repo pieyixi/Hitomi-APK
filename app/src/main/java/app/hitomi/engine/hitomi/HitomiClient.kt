@@ -16,6 +16,7 @@
 
 package app.hitomi.engine.hitomi
 
+import androidx.collection.LruCache
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.onDownload
@@ -79,9 +80,15 @@ class Revalidate : CoroutineContext.Element {
 }
 
 class HitomiClient(private val http: HttpClient, private val uncachedHttp: HttpClient) {
+    internal data class CachedIds(val ids: IntArray, val fetchedAtNs: Long)
+
     internal val gg = Gg(this)
     internal val tagIndexVersion = IndexVersion(this, index_dir)
     internal val galleriesIndexVersion = IndexVersion(this, galleries_index_dir)
+    internal val nozomiCache = object : LruCache<String, CachedIds>(16 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: CachedIds) =
+            (value.ids.size * Int.SIZE_BYTES).coerceAtLeast(256)
+    }
 
     // The HTTP cache keys entries by URL alone, so it hands the first range
     // fetched from a file back for every later range of that same file. Ranged
@@ -92,12 +99,14 @@ class HitomiClient(private val http: HttpClient, private val uncachedHttp: HttpC
         return when (range) {
             null -> http.get(url) {
                 if (revalidate) header(HttpHeaders.CacheControl, "no-cache")
+            }.also {
+                if (!it.status.isSuccess()) throw HitomiResponseException(it.status.value)
             }
             else -> uncachedHttp.get(url) {
                 header(HttpHeaders.Range, "bytes=${range.first}-${range.last}")
+            }.also {
+                if (it.status.value != 206) throw HitomiResponseException(it.status.value)
             }
-        }.also {
-            if (!it.status.isSuccess()) throw HitomiResponseException(it.status.value)
         }
     }
 

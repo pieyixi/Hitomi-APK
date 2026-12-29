@@ -280,9 +280,9 @@ class DownloadService : Service(), DownloadManager.DownloadListener {
             return
         }
 
-        val clearIntent = Intent(this, DownloadService::class.java)
+        val clearIntent = Intent(this, DownloadClearReceiver::class.java)
         clearIntent.setAction(ACTION_CLEAR)
-        val piClear = PendingIntent.getService(this, 0, clearIntent, PENDING_INTENT_FLAGS)
+        val piClear = PendingIntent.getBroadcast(this, 0, clearIntent, PENDING_INTENT_FLAGS)
 
         val bundle = Bundle()
         bundle.putString(DownloadsScene.KEY_ACTION, DownloadsScene.ACTION_CLEAR_DOWNLOAD_SERVICE)
@@ -512,7 +512,7 @@ class DownloadService : Service(), DownloadManager.DownloadListener {
             .setWhen(System.currentTimeMillis())
             .setNumber(sDownloadedCount)
 
-        mDownloadedDelay!!.show()
+        mDownloadedDelay!!.showNow()
 
         checkStopSelf()
     }
@@ -692,6 +692,15 @@ class DownloadService : Service(), DownloadManager.DownloadListener {
             SimpleHandler.getInstance().removeCallbacks(this)
             mPosted = false
             mService = null
+        }
+
+        fun showNow() {
+            if (mPosted) {
+                SimpleHandler.getInstance().removeCallbacks(this)
+                mPosted = false
+            }
+            mNotifyManager?.notify(mId, mBuilder.build())
+            mLastTime = SystemClock.elapsedRealtime()
         }
 
         fun show() {

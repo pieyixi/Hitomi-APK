@@ -123,6 +123,7 @@ public class GalleryActivity extends EhActivity implements SeekBar.OnSeekBarChan
     public static final String DATA_IN_EVENT = "data_in_event";
     public static final String KEY_PAGE = "page";
     public static final String KEY_CURRENT_INDEX = "current_index";
+    private static final String KEY_CACHE_FILE_NAME = "cache_file_name";
 
     private static final long SLIDER_ANIMATION_DURING = 150;
     private static final long HIDE_SLIDER_DELAY = 3000;
@@ -284,6 +285,14 @@ public class GalleryActivity extends EhActivity implements SeekBar.OnSeekBarChan
             canFinish = true;
             return;
         }
+        android.content.ComponentName component = intent.getComponent();
+        boolean launchedFromAlias = component != null && component.getClassName().endsWith("GalleryArchiveAlias");
+        if (launchedFromAlias && !TextUtils.isEmpty(Settings.getSecurity())) {
+            canFinish = true;
+            startActivity(new Intent(this, MainActivity.class));
+            finish();
+            return;
+        }
 
         mAction = intent.getAction();
         mFilename = intent.getStringExtra(KEY_FILENAME);
@@ -304,6 +313,7 @@ public class GalleryActivity extends EhActivity implements SeekBar.OnSeekBarChan
         mGalleryInfo = savedInstanceState.getParcelable(KEY_GALLERY_INFO);
         mPage = savedInstanceState.getInt(KEY_PAGE, -1);
         mCurrentIndex = savedInstanceState.getInt(KEY_CURRENT_INDEX);
+        mCacheFileName = savedInstanceState.getString(KEY_CACHE_FILE_NAME);
         buildProvider();
     }
 
@@ -318,6 +328,36 @@ public class GalleryActivity extends EhActivity implements SeekBar.OnSeekBarChan
         }
         outState.putInt(KEY_PAGE, mPage);
         outState.putInt(KEY_CURRENT_INDEX, mCurrentIndex);
+        if (mCacheFileName != null) {
+            outState.putString(KEY_CACHE_FILE_NAME, mCacheFileName);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent == null) {
+            return;
+        }
+        if (transferService != null && !transferService.isShutdown()) {
+            transferService.shutdownNow();
+            transferService = Executors.newSingleThreadScheduledExecutor();
+        }
+        autoTransferring = false;
+        if (mGalleryAdapter != null) {
+            mGalleryAdapter.clearUploader();
+            mGalleryAdapter = null;
+        }
+        if (mGalleryProvider != null) {
+            mGalleryProvider.setListener(null);
+            mGalleryProvider.stop();
+            mGalleryProvider = null;
+        }
+        setIntent(intent);
+        mCurrentIndex = 0;
+        mCacheFileName = null;
+        onInit();
+        onCreateView(null);
     }
 
     @Override
@@ -329,8 +369,6 @@ public class GalleryActivity extends EhActivity implements SeekBar.OnSeekBarChan
             w.setFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS, WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
         }
         super.onCreate(savedInstanceState);
-        StrictMode.VmPolicy.Builder builder = new StrictMode.VmPolicy.Builder();
-        StrictMode.setVmPolicy(builder.build());
 
         if (savedInstanceState == null) {
             onInit();
@@ -512,6 +550,7 @@ public class GalleryActivity extends EhActivity implements SeekBar.OnSeekBarChan
         mSeekBar = null;
 
         super.onDestroy();
+        transHandle.removeCallbacksAndMessages(null);
         SimpleHandler.getInstance().removeCallbacks(mHideSliderRunnable);
         //销毁事件
         EventBus.getDefault().unregister(this);
@@ -651,17 +690,19 @@ public class GalleryActivity extends EhActivity implements SeekBar.OnSeekBarChan
 
         if (!autoTransferring) {
             mAutoTransferPanel.setImageResource(R.drawable.ic_start_play_24);
-            transferService.shutdown();
+            if (transferService != null && !transferService.isShutdown()) {
+                transferService.shutdown();
+            }
         } else {
             mAutoTransferPanel.setImageResource(R.drawable.ic_pause_circle);
-            if (transferService.isShutdown()) {
+            if (transferService == null || transferService.isShutdown()) {
                 transferService = Executors.newSingleThreadScheduledExecutor();
             }
-            long initialDelay = Settings.getStartTransferTime();
+            long initialDelay = Math.max(1L, Settings.getStartTransferTime());
             long waitTime = initialDelay * 2L;
             try {
                 transferService.scheduleWithFixedDelay(() -> transHandle.post(() -> {
-                    if (mGalleryView == null) {
+                    if (isFinishing() || isDestroyed() || mGalleryView == null) {
                         return;
                     }
                     if (mLayoutMode == GalleryView.LAYOUT_RIGHT_TO_LEFT) {
@@ -671,7 +712,8 @@ public class GalleryActivity extends EhActivity implements SeekBar.OnSeekBarChan
                     }
                 }), initialDelay, waitTime, TimeUnit.SECONDS);
             } catch (IllegalArgumentException ignore) {
-
+                autoTransferring = false;
+                mAutoTransferPanel.setImageResource(R.drawable.ic_start_play_24);
             }
         }
     }
@@ -823,9 +865,11 @@ public class GalleryActivity extends EhActivity implements SeekBar.OnSeekBarChan
 
     @Override
     public void onAutoTransferDone() {
-        if (autoTransferring) {
-            autoRead(mAutoTransferPanel);
-        }
+        transHandle.post(() -> {
+            if (!isFinishing() && !isDestroyed() && autoTransferring) {
+                autoRead(mAutoTransferPanel);
+            }
+        });
     }
 
 //    @Override
@@ -966,9 +1010,20 @@ public class GalleryActivity extends EhActivity implements SeekBar.OnSeekBarChan
             mimeType = "image/jpeg";
         }
 
+        File shareFile = new File(dir, filename);
+        Uri shareUri;
+        try {
+            shareUri = androidx.core.content.FileProvider.getUriForFile(
+                    this, getPackageName() + ".fileprovider", shareFile);
+        } catch (IllegalArgumentException e) {
+            Toast.makeText(this, R.string.error_cant_save_image, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         Intent intent = new Intent(Intent.ACTION_SEND);
-        intent.putExtra(Intent.EXTRA_STREAM, file.getUri());
+        intent.putExtra(Intent.EXTRA_STREAM, shareUri);
         intent.setType(mimeType);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
         try {
             startActivity(Intent.createChooser(intent, getString(R.string.share_image)));
@@ -1035,31 +1090,36 @@ public class GalleryActivity extends EhActivity implements SeekBar.OnSeekBarChan
     public void onActivityResult(int requestCode, int resultCode, Intent resultData) {
         super.onActivityResult(requestCode, resultCode, resultData);
         if (requestCode == WRITE_REQUEST_CODE && resultCode == Activity.RESULT_OK) {
-            if (resultData != null) {
+            if (resultData != null && resultData.getData() != null && mCacheFileName != null) {
                 Uri uri = resultData.getData();
-                String filepath = getCacheDir() + "/" + mCacheFileName;
-                File cacheFile = new File(filepath);
+                File cacheFile = new File(getCacheDir(), mCacheFileName);
+                mCacheFileName = null;
 
                 InputStream is = null;
                 OutputStream os = null;
                 ContentResolver resolver = getContentResolver();
+                boolean saved = false;
 
                 try {
                     is = new FileInputStream(cacheFile);
                     os = resolver.openOutputStream(uri);
-                    IOUtils.copy(is, os);
+                    if (os != null) {
+                        IOUtils.copy(is, os);
+                        saved = true;
+                    }
                 } catch (IOException e) {
                     e.printStackTrace();
                 } finally {
                     IOUtils.closeQuietly(is);
                     IOUtils.closeQuietly(os);
+                    cacheFile.delete();
                 }
 
-                cacheFile.delete();
-
-                Toast.makeText(this, getString(R.string.image_saved, uri.getPath()), Toast.LENGTH_SHORT).show();
-                // Sync media store
-                sendBroadcast(new Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE, uri));
+                if (saved) {
+                    Toast.makeText(this, getString(R.string.image_saved, uri.getPath()), Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(this, R.string.error_cant_save_image, Toast.LENGTH_SHORT).show();
+                }
             }
         }
     }
@@ -1365,6 +1425,10 @@ public class GalleryActivity extends EhActivity implements SeekBar.OnSeekBarChan
 
         @Override
         public void run() {
+            if (isFinishing() || isDestroyed()) {
+                mNotifyTaskPool.push(this);
+                return;
+            }
             switch (mKey) {
                 case KEY_LAYOUT_MODE:
                     GalleryActivity.this.mLayoutMode = mValue;

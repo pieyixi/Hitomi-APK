@@ -114,14 +114,18 @@ data class Settings(
 )
 
 class SettingsStore(private val fileName: String) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val writeDispatcher = Dispatchers.IO.limitedParallelism(1)
+    private val scope = CoroutineScope(SupervisorJob() + writeDispatcher)
 
     private lateinit var store: DataStore<Settings>
 
     var value: Settings by mutableStateOf(Settings())
         private set
 
-    fun init(context: Context) {
+    fun init(context: Context) = runBlocking { initAsync(context) }
+
+    suspend fun initAsync(context: Context) {
         store = DataStoreFactory.create(
             serializer = SettingsSerializer,
             corruptionHandler = ReplaceFileCorruptionHandler {
@@ -133,11 +137,12 @@ class SettingsStore(private val fileName: String) {
             produceFile = { context.dataStoreFile(fileName) },
         )
 
-        value = runBlocking { store.data.first() }
+        value = store.data.first()
 
         scope.launch { store.data.collect { value = it } }
     }
 
+    @Synchronized
     fun update(transform: (Settings) -> Settings) {
         value = transform(value)
 

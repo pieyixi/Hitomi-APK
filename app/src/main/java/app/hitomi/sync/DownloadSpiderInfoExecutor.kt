@@ -6,26 +6,25 @@ import android.util.Log
 import app.hitomi.callBack.SpiderInfoReadCallBack
 import app.hitomi.client.data.GalleryInfo
 import app.hitomi.dao.DownloadInfo
+import app.hitomi.core.util.IoThreadPoolExecutor
 import app.hitomi.spider.SpiderDen
 import app.hitomi.spider.SpiderInfo
 import app.hitomi.spider.SpiderQueen
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 
 class DownloadSpiderInfoExecutor(
     private val mList: MutableList<DownloadInfo>,
     private val callBack: SpiderInfoReadCallBack?
 ) {
     var handler: Handler = Handler(Looper.getMainLooper())
-    private val service: ExecutorService = Executors.newSingleThreadExecutor()
 
     val resultMap: MutableMap<Long?, SpiderInfo?> = HashMap<Long?, SpiderInfo?>()
 
 
     fun execute() {
-        service.execute(Runnable {
-            for (i in mList.indices) {
-                val info = mList.get(i)
+        val snapshot = ArrayList(mList)
+        IoThreadPoolExecutor.instance.execute(Runnable {
+            for (i in snapshot.indices) {
+                val info = snapshot[i]
                 try {
                     resultMap.put(info.gid, getSpiderInfo(info))
                 } catch (e: OutOfMemoryError) {

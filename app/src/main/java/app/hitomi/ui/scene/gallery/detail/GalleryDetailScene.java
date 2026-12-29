@@ -92,7 +92,6 @@ import app.hitomi.ui.CommonOperations;
 import app.hitomi.ui.GalleryActivity;
 import app.hitomi.ui.MainActivity;
 import app.hitomi.ui.annotation.WholeLifeCircle;
-import app.hitomi.ui.dialog.ArchiverDownloadDialog;
 import app.hitomi.ui.scene.BaseScene;
 import app.hitomi.ui.scene.EhCallback;
 import app.hitomi.ui.scene.GalleryInfoScene;
@@ -104,7 +103,6 @@ import app.hitomi.ui.scene.gallery.list.GalleryListScene;
 import app.hitomi.ui.scene.gallery.list.GalleryListSceneDialog;
 import app.hitomi.ui.scene.history.HistoryScene;
 import app.hitomi.util.ClipboardUtil;
-import app.hitomi.widget.ArchiverDownloadProgress;
 import app.hitomi.widget.GalleryRatingBar;
 import app.hitomi.core.lib.yorozuya.AssertUtils;
 import app.hitomi.core.lib.yorozuya.IOUtils;
@@ -271,8 +269,6 @@ public class GalleryDetailScene extends BaseScene implements View.OnClickListene
     @Nullable
     private View mProgress;
     @Nullable
-    private ArchiverDownloadProgress mArchiverDownloadProgress;
-    @Nullable
     private ViewTransition mViewTransition2;
     @Nullable
     private PopupMenu mPopupMenu;
@@ -291,9 +287,6 @@ public class GalleryDetailScene extends BaseScene implements View.OnClickListene
     @Nullable
     private GalleryDetail mGalleryDetail;
     private int mRequestId = IntIdGenerator.INVALID_ID;
-
-    @Nullable
-    private TorrentDownloadController torrentDownloadController;
 
     private String mArchiveFormParamOr;
     private Pair<String, String>[] mArchiveList;
@@ -452,23 +445,6 @@ public class GalleryDetailScene extends BaseScene implements View.OnClickListene
             properties.put("Title", mGalleryInfo.title);
             properties.put("Time", dateFormat.format(date));
         }
-
-        torrentDownloadController = new TorrentDownloadController(new TorrentDownloadController.Host() {
-            @Override
-            public @Nullable Context getEHContext() {
-                return GalleryDetailScene.this.getEHContext();
-            }
-
-            @Override
-            public boolean isHostActive() {
-                return isAdded() && getActivity() != null;
-            }
-
-            @Override
-            public void retryTorrentDownload() {
-                showTorrentListDialog();
-            }
-        }, mGid, mToken);
     }
 
     private void onInit() {
@@ -576,7 +552,6 @@ public class GalleryDetailScene extends BaseScene implements View.OnClickListene
         mActionGroup = (ViewGroup) ViewUtils.$$(mHeader, R.id.action_card);
         mDownload = (TextView) ViewUtils.$$(mActionGroup, R.id.download);
         mHaveNewVersion = (TextView) ViewUtils.$$(mHeader, R.id.new_version);
-        mArchiverDownloadProgress = (ArchiverDownloadProgress) ViewUtils.$$(mHeader, R.id.archiver_download_progress);
         mRead = ViewUtils.$$(mActionGroup, R.id.read);
         Ripple.addRipple(mThumb, isDarkTheme);
         Ripple.addRipple(mOtherActions, isDarkTheme);
@@ -740,7 +715,6 @@ public class GalleryDetailScene extends BaseScene implements View.OnClickListene
         mHaveNewVersion = null;
         mRead = null;
         mBelowHeader = null;
-        mArchiverDownloadProgress = null;
 
         mInfo = null;
         mLanguage = null;
@@ -778,11 +752,11 @@ public class GalleryDetailScene extends BaseScene implements View.OnClickListene
         mViewTransition2 = null;
 
         mPopupMenu = null;
+        myUpdateDialog = null;
+        mContext = null;
+        activity = null;
 
         properties = null;
-        if (torrentDownloadController != null) {
-            torrentDownloadController.release();
-        }
     }
 
     private boolean prepareData() {
@@ -1070,16 +1044,9 @@ public class GalleryDetailScene extends BaseScene implements View.OnClickListene
         }
 
         updateFavoriteDrawable();
-        bindArchiverProgress(gd);
         bindTags(gd.tags);
         bindComments(gd.comments.comments);
         bindPreviews(gd);
-    }
-
-    public void bindArchiverProgress(GalleryDetail gd) {
-        if (mArchiverDownloadProgress != null) {
-            mArchiverDownloadProgress.setVisibility(View.GONE);
-        }
     }
 
     private void bindReadProgress(GalleryInfo info) {
@@ -1496,17 +1463,24 @@ public class GalleryDetailScene extends BaseScene implements View.OnClickListene
             if (TextUtils.isEmpty(uploader)) {
                 return;
             }
+            String primaryArtist = uploader.split(" / ")[0].trim();
+            if (TextUtils.isEmpty(primaryArtist)) {
+                return;
+            }
             ListUrlBuilder lub = new ListUrlBuilder();
-            lub.setMode(ListUrlBuilder.MODE_UPLOADER);
-            lub.setKeyword(uploader);
+            lub.setPupilQueryJson(app.hitomi.engine.bridge.HitomiData.serializeTag("artist:" + primaryArtist));
             GalleryListScene.startScene(this, lub);
         } else if (mCategory == v) {
             int category = getCategory();
             if (category == -1) {
                 return;
             }
+            String categoryName = EhUtils.getCategory(category);
+            if (TextUtils.isEmpty(categoryName) || "unknown".equals(categoryName)) {
+                return;
+            }
             ListUrlBuilder lub = new ListUrlBuilder();
-            lub.setCategory(category);
+            lub.setPupilQueryJson(app.hitomi.engine.bridge.HitomiData.serializeTag("type:" + categoryName));
             GalleryListScene.startScene(this, lub);
         } else if (mDownload == v) {
             onDownload();
@@ -1552,7 +1526,10 @@ public class GalleryDetailScene extends BaseScene implements View.OnClickListene
                 updateFavoriteDrawable();
             }
         } else if (mShare == v) {
-            String url = getGalleryDetailUrl();
+            long gid = getGid();
+            String url = (app.hitomi.integration.HitomiBridge.enabled() && gid > 0)
+                    ? ("https://hitomi.la/galleries/" + gid + ".html")
+                    : getGalleryDetailUrl();
             if (url != null) {
                 AppHelper.share(activity, url);
             }
@@ -1574,17 +1551,7 @@ public class GalleryDetailScene extends BaseScene implements View.OnClickListene
                     .show();
             helper.setDialog(dialog, mGalleryDetail.archiveUrl);
         } else if (mArchiver == v) {
-            if (mGalleryDetail == null) {
-                return;
-            }
-            if (mGalleryDetail.apiUid < 0) {
-                showTip(R.string.sign_in_first, LENGTH_LONG);
-                return;
-            }
-
-            ArchiverDownloadDialog archiverDownloadDialog = new ArchiverDownloadDialog(mGalleryDetail, this);
-            archiverDownloadDialog.showDialog();
-
+            showTip(R.string.error_cant_find_activity, LENGTH_SHORT);
         } else if (mRate == v) {
             if (mGalleryDetail == null) {
                 return;
@@ -1676,10 +1643,6 @@ public class GalleryDetailScene extends BaseScene implements View.OnClickListene
     }
 
     private void showTorrentListDialog() {
-        if (mGalleryDetail == null || mContext == null || torrentDownloadController == null) {
-            return;
-        }
-        torrentDownloadController.showTorrentList(mContext, mGalleryDetail.torrentUrl, EhApplication.getOkHttpClient(mContext));
     }
 
     private void showFilterUploaderDialog() {
@@ -1752,7 +1715,13 @@ public class GalleryDetailScene extends BaseScene implements View.OnClickListene
         }
 
         if (mUploader == v) {
-            showFilterUploaderDialog();
+            String uploader = getUploader();
+            if (!TextUtils.isEmpty(uploader)) {
+                ClipboardUtil.copyText(uploader);
+                Toast.makeText(activity, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show();
+                return true;
+            }
+            return false;
         } else if (mDownload == v) {
 //            GalleryInfo galleryInfo = getGalleryInfo();
 //            if (galleryInfo != null) {
@@ -1916,9 +1885,10 @@ public class GalleryDetailScene extends BaseScene implements View.OnClickListene
 
     protected void onGetGalleryDetailSuccess(GalleryDetail result) {
         mGalleryDetail = result;
+        mPopupMenu = null;
         updateDownloadState();
         if (mDownloadState != DownloadInfo.STATE_INVALID) {
-            if (mDownloadInfo != null && !mDownloadInfo.thumb.equals(result.thumb) && mDownloadInfo.gid == result.gid) {
+            if (mDownloadInfo != null && !java.util.Objects.equals(mDownloadInfo.thumb, result.thumb) && mDownloadInfo.gid == result.gid) {
                 useNetWorkLoadThumb = true;
                 mDownloadInfo.updateInfo(result);
                 mDownloadInfo.state = mDownloadState;
@@ -1970,7 +1940,8 @@ public class GalleryDetailScene extends BaseScene implements View.OnClickListene
     private void onModifyFavoritesSuccess(boolean addOrRemove) {
         mModifingFavorites = false;
         if (mGalleryDetail != null) {
-            mGalleryDetail.isFavorited = !addOrRemove && mGalleryDetail.favoriteName != null;
+            mGalleryDetail.isFavorited = !addOrRemove;
+            mGalleryDetail.favoriteSlot = addOrRemove ? -2 : -1;
             updateFavoriteDrawable();
         }
     }

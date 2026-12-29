@@ -41,8 +41,11 @@ object DefaultQuery {
 
     val bannedTags: List<SearchQuery.Tag> get() = _bannedTags
 
+    @Volatile
+    private var snapshot = DefaultQueryTerms()
+
     val signature: String
-        get() = encodeDefaultQuery(languages, requiredTags, bannedTags)
+        get() = snapshot.let { encodeDefaultQuery(it.languages, it.requiredTags, it.bannedTags) }
 
     private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == PREFERENCE_KEY) reload()
@@ -64,7 +67,7 @@ object DefaultQuery {
 
     /** The picked languages as the one term [apply] narrows a search with. */
     val languageTerm: SearchQuery?
-        get() = languages.map { SearchQuery.Tag("language", it) }.let { tags ->
+        get() = snapshot.languages.map { SearchQuery.Tag("language", it) }.let { tags ->
             when (tags.size) {
                 0 -> null
                 1 -> tags.single()
@@ -73,12 +76,18 @@ object DefaultQuery {
         }
 
     fun apply(query: SearchQuery?): SearchQuery? {
+        val current = snapshot
         val terms = buildList {
             query?.let { add(it) }
 
-            languageTerm?.let { add(it) }
+            val langTags = current.languages.map { SearchQuery.Tag("language", it) }
+            when (langTags.size) {
+                0 -> Unit
+                1 -> add(langTags.single())
+                else -> add(SearchQuery.Or(langTags))
+            }
 
-            bannedTags.forEach { add(SearchQuery.Not(it)) }
+            current.bannedTags.forEach { add(SearchQuery.Not(it)) }
         }
 
         return when (terms.size) {
@@ -119,24 +128,38 @@ object DefaultQuery {
         save()
     }
 
+    private fun updateSnapshot() {
+        snapshot = DefaultQueryTerms(
+            languages = _languages.toList(),
+            requiredTags = _requiredTags.toList(),
+            bannedTags = _bannedTags.toList(),
+        )
+    }
+
     private fun save() {
+        updateSnapshot()
         Preferences[PREFERENCE_KEY] = signature
     }
 
+    @Synchronized
     private fun reload() {
         val stored: String = Preferences[PREFERENCE_KEY]
 
         if (stored == signature) return
 
         val terms = parseDefaultQuery(stored)
+        val filteredLanguages = terms.languages.filter { it in setOf("japanese", "chinese", "english") }
+        val newBanned = terms.bannedTags.toList()
+
+        snapshot = DefaultQueryTerms(filteredLanguages, emptyList(), newBanned)
 
         _languages.clear()
-        _languages.addAll(terms.languages.filter { it in setOf("japanese", "chinese", "english") })
+        _languages.addAll(filteredLanguages)
 
         _requiredTags.clear()
 
         _bannedTags.clear()
-        _bannedTags.addAll(terms.bannedTags)
+        _bannedTags.addAll(newBanned)
         // 旧备份/旧书签恢复时也不能把已移除的必须条件悄悄带回。
         if (terms.requiredTags.isNotEmpty()) save()
     }

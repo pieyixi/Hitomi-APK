@@ -37,7 +37,6 @@ import app.hitomi.Settings;
 import app.hitomi.client.data.GalleryInfo;
 import app.hitomi.download.DownloadManager;
 import app.hitomi.ui.CommonOperations;
-import app.hitomi.ui.DirPickerActivity;
 import app.hitomi.core.unifile.UniFile;
 import app.hitomi.core.util.ExceptionUtils;
 import com.hippo.yorozuya.IOUtils;
@@ -205,12 +204,6 @@ public class DownloadFragment extends PreferenceFragmentCompat implements
     }
 
     private void openDirPicker() {
-        UniFile uniFile = Settings.getDownloadLocation();
-        Intent intent = new Intent(getActivity(), DirPickerActivity.class);
-        if (uniFile != null) {
-            intent.putExtra(DirPickerActivity.KEY_FILE_URI, uniFile.getUri());
-        }
-        startActivityForResult(intent, REQUEST_CODE_PICK_IMAGE_DIR);
     }
 
     private void openDirPickerL() {
@@ -355,11 +348,13 @@ public class DownloadFragment extends PreferenceFragmentCompat implements
     private static class ImportDownloadTask extends AsyncTask<Void, Integer, Integer> {
 
         private final WeakReference<DownloadFragment> mFragment;
+        private final android.content.Context mAppContext;
         private final Uri mUri;
         private ProgressDialog mProgressDialog;
 
         public ImportDownloadTask(DownloadFragment fragment, Uri uri) {
             mFragment = new WeakReference<>(fragment);
+            mAppContext = fragment.requireContext().getApplicationContext();
             mUri = uri;
         }
 
@@ -379,12 +374,11 @@ public class DownloadFragment extends PreferenceFragmentCompat implements
 
         @Override
         protected Integer doInBackground(Void... voids) {
-            DownloadFragment fragment = mFragment.get();
-            if (fragment == null || fragment.getActivity() == null || mUri == null) {
+            if (mUri == null) {
                 return 0;
             }
 
-            try (InputStream is = fragment.requireActivity().getContentResolver().openInputStream(mUri)) {
+            try (InputStream is = mAppContext.getContentResolver().openInputStream(mUri)) {
                 if (is == null) {
                     return 0;
                 }
@@ -401,7 +395,7 @@ public class DownloadFragment extends PreferenceFragmentCompat implements
                     }
                 }
 
-                DownloadManager downloadManager = EhApplication.getDownloadManager(fragment.requireActivity());
+                DownloadManager downloadManager = EhApplication.getDownloadManager(mAppContext);
                 int importCount = 0;
                 int total = galleryInfos.size();
                 publishProgress(0, total);
@@ -459,11 +453,13 @@ public class DownloadFragment extends PreferenceFragmentCompat implements
     private static class CleanInvalidDownloadTask extends AsyncTask<Void, Integer, Integer> {
 
         private final WeakReference<DownloadFragment> mFragment;
+        private final android.content.Context mAppContext;
         private ProgressDialog mProgressDialog;
         private final List<String> mLogs = new ArrayList<>();
 
         public CleanInvalidDownloadTask(DownloadFragment fragment) {
             mFragment = new WeakReference<>(fragment);
+            mAppContext = fragment.requireContext().getApplicationContext();
         }
 
         @Override
@@ -496,7 +492,7 @@ public class DownloadFragment extends PreferenceFragmentCompat implements
             int total = files.length;
             publishProgress(0, total);
 
-            DownloadManager downloadManager = EhApplication.getDownloadManager(mFragment.get().requireActivity());
+            DownloadManager downloadManager = EhApplication.getDownloadManager(mAppContext);
 
             for (int i = 0; i < total; i++) {
                 UniFile dir = files[i];
@@ -521,64 +517,41 @@ public class DownloadFragment extends PreferenceFragmentCompat implements
                     continue;
                 }
 
-                try {
-                    String content = IOUtils.readString(ehViewerFile.openInputStream(), StandardCharsets.UTF_8.name());
-                    String[] lines = content.split("\n");
-                    if (lines.length < 8) {
-                        mLogs.add("Invalid .hitomi file: " + dir.getName());
-                        invalidCount++;
-                        // Try to reset if possible
-                        long gid;
-                        try {
-                            gid = Long.parseLong(lines[0]);
-                        } catch (NumberFormatException e) {
-                            gid = -1;
-                        }
-                        if (gid != -1) {
-                            app.hitomi.dao.DownloadInfo gi = downloadManager.getDownloadInfo(gid);
-                            if (gi != null) {
-                                gi.state = app.hitomi.dao.DownloadInfo.STATE_NONE;
-                                EhDB.putDownloadInfo(gi);
-                            }
-                        }
-                        continue;
+                app.hitomi.spider.SpiderInfo spiderInfo = app.hitomi.spider.SpiderInfo.readHeader(ehViewerFile);
+                if (spiderInfo == null || spiderInfo.gid <= 0 || spiderInfo.pages <= 0) {
+                    mLogs.add("Invalid .hitomi file: " + dir.getName());
+                    invalidCount++;
+                    continue;
+                }
+
+                app.hitomi.dao.DownloadInfo downloadInfo = downloadManager.getDownloadInfo(spiderInfo.gid);
+                if (downloadInfo != null && (downloadInfo.state == app.hitomi.dao.DownloadInfo.STATE_WAIT
+                        || downloadInfo.state == app.hitomi.dao.DownloadInfo.STATE_DOWNLOAD)) {
+                    continue;
+                }
+
+                int pageCount = spiderInfo.pages;
+                int imageFileCount = 0;
+                for (UniFile subFile : subFiles) {
+                    String name = subFile.getName();
+                    if (name != null && !name.startsWith(".")) {
+                        imageFileCount++;
                     }
-                    int pageCount = Integer.parseInt(lines[7]);
-                    int imageFileCount = 0;
+                }
+
+                if (imageFileCount != pageCount) {
+                    mLogs.add("Inconsistent file count: " + dir.getName() + ", expected: " + pageCount + ", actual: " + imageFileCount);
+                    invalidCount++;
                     for (UniFile subFile : subFiles) {
                         String name = subFile.getName();
-                        if (name != null && !name.startsWith(".")) {
-                            imageFileCount++;
+                        if (name != null && !name.equals(DownloadManager.DOWNLOAD_INFO_FILENAME) && !name.startsWith(".")) {
+                            subFile.delete();
                         }
                     }
-
-                    if (imageFileCount != pageCount) {
-                        mLogs.add("Inconsistent file count: " + dir.getName() + ", expected: " + pageCount + ", actual: " + imageFileCount);
-                        invalidCount++;
-                        for (UniFile subFile : subFiles) {
-                            String name = subFile.getName();
-                            if (name != null && !name.equals(DownloadManager.DOWNLOAD_INFO_FILENAME) && !name.startsWith(".")) {
-                                subFile.delete();
-                            }
-                        }
-                        // Reset to unfinished state
-                        long gid;
-                        try {
-                            gid = Long.parseLong(lines[0]);
-                        } catch (NumberFormatException e) {
-                            gid = -1;
-                        }
-                        if (gid != -1) {
-                            app.hitomi.dao.DownloadInfo gi = downloadManager.getDownloadInfo(gid);
-                            if (gi != null) {
-                                gi.state = app.hitomi.dao.DownloadInfo.STATE_NONE;
-                                EhDB.putDownloadInfo(gi);
-                            }
-                        }
+                    if (downloadInfo != null) {
+                        downloadInfo.state = app.hitomi.dao.DownloadInfo.STATE_NONE;
+                        EhDB.putDownloadInfo(downloadInfo);
                     }
-                } catch (IOException | NumberFormatException e) {
-                    mLogs.add("Error processing directory: " + dir.getName() + " - " + e.getMessage());
-                    invalidCount++;
                 }
             }
 

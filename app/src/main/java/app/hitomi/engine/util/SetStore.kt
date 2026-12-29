@@ -62,7 +62,9 @@ class SetStore<T : Any>(
     private val readLegacy: ((String) -> List<T>)? = null,
 ) {
     private val serializer = ListSerializer(elementSerializer)
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val writeDispatcher = Dispatchers.IO.limitedParallelism(1)
+    private val scope = CoroutineScope(SupervisorJob() + writeDispatcher)
 
     private lateinit var store: DataStore<List<T>>
 
@@ -71,7 +73,9 @@ class SetStore<T : Any>(
 
     val size: Int get() = items.size
 
-    fun init(context: Context) {
+    fun init(context: Context) = runBlocking { initAsync(context) }
+
+    suspend fun initAsync(context: Context) {
         store = DataStoreFactory.create(
             serializer = JsonListSerializer(serializer),
             corruptionHandler = ReplaceFileCorruptionHandler {
@@ -90,7 +94,7 @@ class SetStore<T : Any>(
             produceFile = { context.dataStoreFile(fileName) },
         )
 
-        items = runBlocking { store.data.first() }
+        items = store.data.first()
 
         scope.launch { store.data.collect { items = it } }
     }
@@ -113,6 +117,7 @@ class SetStore<T : Any>(
     // moment it writes to it, and cannot wait for the file. DataStore skips the
     // write when the transform is a no-op, so an update that changes nothing
     // costs nothing.
+    @Synchronized
     private fun update(transform: (List<T>) -> List<T>) {
         items = transform(items)
 

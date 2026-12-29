@@ -82,10 +82,8 @@ import app.hitomi.ui.scene.gallery.detail.GalleryDetailScene;
 import app.hitomi.ui.scene.GalleryInfoScene;
 import app.hitomi.ui.scene.gallery.list.GalleryListScene;
 import app.hitomi.ui.scene.GalleryPreviewsScene;
-import app.hitomi.ui.scene.gallery.list.SubscriptionsScene;
 import app.hitomi.ui.scene.history.HistoryScene;
 import app.hitomi.ui.scene.ProgressScene;
-import app.hitomi.ui.scene.gallery.list.QuickSearchScene;
 import app.hitomi.ui.scene.SecurityScene;
 import app.hitomi.ui.scene.SolidScene;
 import app.hitomi.ui.splash.SplashActivity;
@@ -155,17 +153,21 @@ public final class MainActivity extends StageActivity
     Handler handlerB = new Handler(Looper.getMainLooper()) {
         @Override
         public void handleMessage(@NonNull Message msg) {
+            if (isFinishing() || isDestroyed() || gifHandler == null || !gifHandler.isValid()
+                    || backgroundBit == null || backgroundBit.isRecycled() || mHeaderBackground == null) {
+                return;
+            }
             int mNextFrame = gifHandler.updateFrame(backgroundBit);
-            handlerB.sendEmptyMessageDelayed(1, mNextFrame);
-            mHeaderBackground.setImageBitmap(backgroundBit);
+            if (mNextFrame > 0) {
+                mHeaderBackground.setImageBitmap(backgroundBit);
+                handlerB.sendEmptyMessageDelayed(1, mNextFrame);
+            }
         }
     };
 
     static {
         registerLaunchMode(SecurityScene.class, SceneFragment.LAUNCH_MODE_SINGLE_TASK);
         registerLaunchMode(GalleryListScene.class, SceneFragment.LAUNCH_MODE_SINGLE_TOP);
-        registerLaunchMode(QuickSearchScene.class, SceneFragment.LAUNCH_MODE_SINGLE_TASK);
-        registerLaunchMode(SubscriptionsScene.class, SceneFragment.LAUNCH_MODE_SINGLE_TASK);
         registerLaunchMode(GalleryDetailScene.class, SceneFragment.LAUNCH_MODE_STANDARD);
         registerLaunchMode(GalleryInfoScene.class, SceneFragment.LAUNCH_MODE_STANDARD);
         registerLaunchMode(GalleryPreviewsScene.class, SceneFragment.LAUNCH_MODE_STANDARD);
@@ -208,7 +210,11 @@ public final class MainActivity extends StageActivity
     }
 
     // Sometimes scene can't show directly
+    @Nullable
     private Announcer processAnnouncer(Announcer announcer) {
+        if (getSceneCount() > 0 && isSolid()) {
+            return null;
+        }
         if (0 == getSceneCount() && !TextUtils.isEmpty(Settings.getSecurity())) {
             Bundle newArgs = new Bundle();
             newArgs.putString(SecurityScene.KEY_TARGET_SCENE, announcer.getClazz().getName());
@@ -259,13 +265,18 @@ public final class MainActivity extends StageActivity
         String action = intent.getAction();
         String watchedQuery = intent.getStringExtra("watchlist_query");
         if (watchedQuery != null) {
-            try {
-                app.hitomi.engine.bridge.HitomiData.queryLabel(watchedQuery);
-                ListUrlBuilder builder = new ListUrlBuilder();
-                builder.setPupilQueryJson(watchedQuery);
-                startScene(processAnnouncer(GalleryListScene.getStartAnnouncer(builder)));
+            String label = app.hitomi.engine.bridge.HitomiData.queryLabel(watchedQuery);
+            if (TextUtils.isEmpty(label)) {
+                return false;
+            }
+            ListUrlBuilder builder = new ListUrlBuilder();
+            builder.setPupilQueryJson(watchedQuery);
+            Announcer announcer = processAnnouncer(GalleryListScene.getStartAnnouncer(builder));
+            if (announcer != null) {
+                startScene(announcer);
                 return true;
-            } catch (IllegalArgumentException ignored) { return false; }
+            }
+            return false;
         }
         if (Intent.ACTION_VIEW.equals(action)) {
             Uri uri = intent.getData();
@@ -274,30 +285,21 @@ public final class MainActivity extends StageActivity
             }
             Announcer announcer = EhUrlOpener.parseUrl(uri.toString());
             if (announcer != null) {
-                startScene(processAnnouncer(announcer));
-                return true;
+                Announcer processed = processAnnouncer(announcer);
+                if (processed != null) {
+                    startScene(processed);
+                    return true;
+                }
             }
         } else if (Intent.ACTION_SEND.equals(action)) {
             String type = intent.getType();
             if ("text/plain".equals(type)) {
                 ListUrlBuilder builder = new ListUrlBuilder();
                 builder.setKeyword(intent.getStringExtra(Intent.EXTRA_TEXT));
-                startScene(processAnnouncer(GalleryListScene.getStartAnnouncer(builder)));
-                return true;
-            } else if (type != null && type.startsWith("image/")) {
-                Uri uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
-                if (null != uri) {
-                    UniFile file = UniFile.fromUri(this, uri);
-                    File temp = saveImageToTempFile(file);
-                    if (null != temp) {
-                        ListUrlBuilder builder = new ListUrlBuilder();
-                        builder.setMode(ListUrlBuilder.MODE_IMAGE_SEARCH);
-                        builder.setImagePath(temp.getPath());
-                        builder.setUseSimilarityScan(true);
-                        builder.setShowExpunged(true);
-                        startScene(processAnnouncer(GalleryListScene.getStartAnnouncer(builder)));
-                        return true;
-                    }
+                Announcer processed = processAnnouncer(GalleryListScene.getStartAnnouncer(builder));
+                if (processed != null) {
+                    startScene(processed);
+                    return true;
                 }
             }
         }
@@ -335,6 +337,9 @@ public final class MainActivity extends StageActivity
     @Nullable
     @Override
     protected Announcer onStartSceneFromIntent(@NonNull Class<?> clazz, @Nullable Bundle args) {
+        if (getSceneCount() > 0 && isSolid()) {
+            return null;
+        }
         return processAnnouncer(new Announcer(clazz).setArgs(args));
     }
 
@@ -408,7 +413,6 @@ public final class MainActivity extends StageActivity
         } else {
             onRestore(savedInstanceState);
         }
-        EhTagDatabase.update(this);
     }
 
     private void initUserImage() {
@@ -416,23 +420,40 @@ public final class MainActivity extends StageActivity
         initBackgroundImageData(headerBackgroundFile);
     }
 
+    private void releaseGifBackground() {
+        handlerB.removeCallbacksAndMessages(null);
+        if (gifHandler != null) {
+            gifHandler.close();
+            gifHandler = null;
+        }
+    }
+
     private void initBackgroundImageData(File file) {
+        releaseGifBackground();
         if (file != null) {
             String name = file.getName();
             int dot = name.lastIndexOf('.');
             String ext = dot >= 0 ? name.substring(dot + 1) : "";
             if ("gif".equalsIgnoreCase(ext)) {
-                handlerB.removeCallbacksAndMessages(null);
-                gifHandler = new GifHandler(file.getAbsolutePath());
-                int width = gifHandler.getWidth();
-                int height = gifHandler.getHeight();
-                backgroundBit = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-                int nextFrame = gifHandler.updateFrame(backgroundBit);
-                handlerB.sendEmptyMessageDelayed(1, nextFrame);
+                GifHandler handler = new GifHandler(file.getAbsolutePath());
+                int width = handler.getWidth();
+                int height = handler.getHeight();
+                if (handler.isValid() && width > 0 && height > 0) {
+                    gifHandler = handler;
+                    backgroundBit = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+                    int nextFrame = gifHandler.updateFrame(backgroundBit);
+                    if (mHeaderBackground != null) {
+                        mHeaderBackground.setImageBitmap(backgroundBit);
+                    }
+                    if (nextFrame > 0) {
+                        handlerB.sendEmptyMessageDelayed(1, nextFrame);
+                    }
+                } else {
+                    handler.close();
+                }
             } else {
-                handlerB.removeCallbacksAndMessages(null);
                 backgroundBit = BitmapFactory.decodeFile(file.getPath());
-                if (mHeaderBackground != null) {
+                if (mHeaderBackground != null && backgroundBit != null) {
                     mHeaderBackground.setImageBitmap(backgroundBit);
                 }
             }
@@ -571,15 +592,35 @@ public final class MainActivity extends StageActivity
     }
 
     @Override
-    protected void onDestroy() {
+    protected void onStop() {
+        super.onStop();
         handlerB.removeCallbacksAndMessages(null);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (gifHandler != null && gifHandler.isValid() && backgroundBit != null && !backgroundBit.isRecycled()) {
+            handlerB.removeCallbacksAndMessages(null);
+            handlerB.sendEmptyMessageDelayed(1, 100);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        releaseGifBackground();
+        PermissionRequester.clearCallback();
+        userImageChange = null;
         super.onDestroy();
 
         mDrawerLayout = null;
         mNavView = null;
         mRightDrawer = null;
         mAvatar = null;
+        mHeaderBackground = null;
         mDisplayName = null;
+        limitsCountView = null;
+        backgroundBit = null;
     }
 
     @Override
@@ -651,6 +692,7 @@ public final class MainActivity extends StageActivity
                 Toast.makeText(this, R.string.you_rejected_me, Toast.LENGTH_SHORT).show();
             }
         } else {
+            PermissionRequester.onRequestPermissionsResult(requestCode, grantResults);
             super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         }
     }
@@ -975,9 +1017,6 @@ public final class MainActivity extends StageActivity
     @Override
     public void onDrawerOpened(View drawerView) {
         syncDrawerBackCallback();
-        if (limitsCountView != null) {
-            limitsCountView.onLoadData(drawerView, true);
-        }
     }
 
     @Override

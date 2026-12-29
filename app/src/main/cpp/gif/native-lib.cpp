@@ -1,335 +1,252 @@
-//
-// Created by 杰神_杰影 on 2022/2/21.
-//
-
 #include <jni.h>
-#include <string>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
 #include "gif_lib.h"
 #include <android/log.h>
 #include <android/bitmap.h>
-#include <malloc.h>
 
-#define  LOG_TAG    "david"
-#define  argb(a, r, g, b) ( ((a) & 0xff) << 24 ) | ( ((b) & 0xff) << 16 ) | ( ((g) & 0xff) << 8 ) | ((r) & 0xff)
+#define LOG_TAG "GifHandler"
+#define argb(a, r, g, b) ((((uint32_t)(a) & 0xffu) << 24) | (((uint32_t)(b) & 0xffu) << 16) | (((uint32_t)(g) & 0xffu) << 8) | ((uint32_t)(r) & 0xffu))
 
-#define  dispose(ext) (((ext)->Bytes[0] & 0x1c) >> 2)
-#define  trans_index(ext) ((ext)->Bytes[3])
-#define  transparency(ext) ((ext)->Bytes[0] & 1)
-#define  delay(ext) (10*((ext)->Bytes[2] << 8 | (ext)->Bytes[1]))
-#define  LOGE(...)  __android_log_print(ANDROID_LOG_ERROR,LOG_TAG,__VA_ARGS__)
+#define dispose(ext) ((((ext)->Bytes[0]) & 0x1c) >> 2)
+#define trans_index(ext) ((ext)->Bytes[3])
+#define transparency(ext) (((ext)->Bytes[0]) & 1)
+#define delay_ms(ext) (10 * ((((int)((uint8_t)(ext)->Bytes[2])) << 8) | ((int)((uint8_t)(ext)->Bytes[1]))))
 
 typedef struct GifBean {
     int current_frame;
     int total_frame;
-    int *dealys;
+    int *delays;
 } GifBean;
-
 
 extern "C"
 JNIEXPORT jlong JNICALL
 Java_app_hitomi_core_util_GifHandler_loadPath(JNIEnv *env, jobject instance, jstring path_) {
-    const char *path = env->GetStringUTFChars(path_, 0);
-    int err;
-//用系统函数打开一个gif文件   返回一个结构体，这个结构体为句柄
+    if (path_ == nullptr) {
+        return 0;
+    }
+    const char *path = env->GetStringUTFChars(path_, nullptr);
+    if (path == nullptr) {
+        return 0;
+    }
+    int err = 0;
     GifFileType *gifFileType = DGifOpenFileName(path, &err);
-    DGifSlurp(gifFileType);
-    GifBean *gifBean = (GifBean *) malloc(sizeof(GifBean));
+    env->ReleaseStringUTFChars(path_, path);
+    if (gifFileType == nullptr) {
+        return 0;
+    }
+    if (DGifSlurp(gifFileType) != GIF_OK || gifFileType->ImageCount <= 0 ||
+        gifFileType->SWidth <= 0 || gifFileType->SHeight <= 0) {
+        DGifCloseFile(gifFileType);
+        return 0;
+    }
 
+    GifBean *gifBean = (GifBean *) calloc(1, sizeof(GifBean));
+    if (gifBean == nullptr) {
+        DGifCloseFile(gifFileType);
+        return 0;
+    }
+    gifBean->delays = (int *) calloc((size_t) gifFileType->ImageCount, sizeof(int));
+    if (gifBean->delays == nullptr) {
+        free(gifBean);
+        DGifCloseFile(gifFileType);
+        return 0;
+    }
 
-//    清空内存地址
-    memset(gifBean, 0, sizeof(GifBean));
+    gifBean->total_frame = gifFileType->ImageCount;
+    gifBean->current_frame = 0;
     gifFileType->UserData = gifBean;
 
-    gifBean->dealys = (int *) malloc(sizeof(int) * gifFileType->ImageCount);
-    memset(gifBean->dealys, 0, sizeof(int) * gifFileType->ImageCount);
-    gifBean->total_frame = gifFileType->ImageCount;
     for (int i = 0; i < gifFileType->ImageCount; ++i) {
         ExtensionBlock *ext = nullptr;
-        SavedImage frame = gifFileType->SavedImages[i];
-        for (int j = 0; j < frame.ExtensionBlockCount; ++j) {
-            if (frame.ExtensionBlocks[j].Function == GRAPHICS_EXT_FUNC_CODE) {
-                ext = &frame.ExtensionBlocks[j];
+        SavedImage *frame = &gifFileType->SavedImages[i];
+        for (int j = 0; j < frame->ExtensionBlockCount; ++j) {
+            if (frame->ExtensionBlocks[j].Function == GRAPHICS_EXT_FUNC_CODE &&
+                frame->ExtensionBlocks[j].ByteCount >= 4 &&
+                frame->ExtensionBlocks[j].Bytes != nullptr) {
+                ext = &frame->ExtensionBlocks[j];
                 break;
             }
         }
-        if (ext) {
-            int frame_delay = 10 * (ext->Bytes[2] << 8 | ext->Bytes[1]);
-            LOGE("时间  %d   ", frame_delay);
-            gifBean->dealys[i] = frame_delay;
-
+        int frame_delay = ext ? delay_ms(ext) : 100;
+        if (frame_delay < 20) {
+            frame_delay = 100;
         }
+        gifBean->delays[i] = frame_delay;
     }
 
-    LOGE("gif  长度大小    %d  ", gifFileType->ImageCount);
-    env->ReleaseStringUTFChars(path_, path);
-    return (jlong) gifFileType;
+    return (jlong) (intptr_t) gifFileType;
 }
 
 extern "C"
 JNIEXPORT jint JNICALL
 Java_app_hitomi_core_util_GifHandler_getWidth__J(JNIEnv *env, jobject instance, jlong ndkGif) {
-
-    GifFileType *gifFileType = (GifFileType *) ndkGif;
-    return gifFileType->SWidth;
+    GifFileType *gifFileType = (GifFileType *) (intptr_t) ndkGif;
+    return gifFileType ? gifFileType->SWidth : 0;
 }
 
 extern "C"
 JNIEXPORT jint JNICALL
 Java_app_hitomi_core_util_GifHandler_getHeight__J(JNIEnv *env, jobject instance, jlong ndkGif) {
-    GifFileType *gifFileType = (GifFileType *) ndkGif;
-    return gifFileType->SHeight;
-
+    GifFileType *gifFileType = (GifFileType *) (intptr_t) ndkGif;
+    return gifFileType ? gifFileType->SHeight : 0;
 }
 
-int drawFrame(GifFileType *gif, GifBean *gifBean, AndroidBitmapInfo info, void *pixels,
-              bool force_dispose_1) {
-    GifColorType *bg;
+extern "C"
+JNIEXPORT void JNICALL
+Java_app_hitomi_core_util_GifHandler_nativeClose(JNIEnv *env, jobject instance, jlong ndkGif) {
+    GifFileType *gifFileType = (GifFileType *) (intptr_t) ndkGif;
+    if (gifFileType == nullptr) {
+        return;
+    }
+    GifBean *gifBean = (GifBean *) gifFileType->UserData;
+    if (gifBean != nullptr) {
+        free(gifBean->delays);
+        free(gifBean);
+        gifFileType->UserData = nullptr;
+    }
+    DGifCloseFile(gifFileType);
+}
 
-    GifColorType *color;
-
-    SavedImage *frame;
-
-    ExtensionBlock *ext = 0;
-
-    GifImageDesc *frameInfo;
-
-    ColorMapObject *colorMap;
-
-    int *line;
-
-    int width, height, x, y, j, loc, n, inc, p;
-
-    void *px;
-
-
-    width = gif->SWidth;
-
-    height = gif->SHeight;
-
-
-    frame = &(gif->SavedImages[gifBean->current_frame]);
-
-    frameInfo = &(frame->ImageDesc);
-
-    if (frameInfo->ColorMap) {
-
-        colorMap = frameInfo->ColorMap;
-
-    } else {
-
-        colorMap = gif->SColorMap;
-
+static int drawFrame(GifFileType *gif, GifBean *gifBean, AndroidBitmapInfo info, void *pixels,
+                     int frameIndex, int depth) {
+    if (gif == nullptr || gifBean == nullptr || pixels == nullptr || depth > 8) {
+        return 100;
+    }
+    if (frameIndex < 0 || frameIndex >= gif->ImageCount) {
+        return 100;
     }
 
+    int bmpWidth = (int) info.width;
+    int bmpHeight = (int) info.height;
+    SavedImage *frame = &gif->SavedImages[frameIndex];
+    GifImageDesc *frameInfo = &frame->ImageDesc;
+    ColorMapObject *colorMap = frameInfo->ColorMap ? frameInfo->ColorMap : gif->SColorMap;
+    if (colorMap == nullptr || colorMap->Colors == nullptr || colorMap->ColorCount <= 0) {
+        return 100;
+    }
 
-    bg = &colorMap->Colors[gif->SBackGroundColor];
+    GifColorType *bg = nullptr;
+    if (gif->SBackGroundColor >= 0 && gif->SBackGroundColor < colorMap->ColorCount) {
+        bg = &colorMap->Colors[gif->SBackGroundColor];
+    }
 
-
-    for (j = 0; j < frame->ExtensionBlockCount; j++) {
-
-        if (frame->ExtensionBlocks[j].Function == GRAPHICS_EXT_FUNC_CODE) {
-
-            ext = &(frame->ExtensionBlocks[j]);
-
+    ExtensionBlock *ext = nullptr;
+    for (int j = 0; j < frame->ExtensionBlockCount; j++) {
+        if (frame->ExtensionBlocks[j].Function == GRAPHICS_EXT_FUNC_CODE &&
+            frame->ExtensionBlocks[j].ByteCount >= 4 &&
+            frame->ExtensionBlocks[j].Bytes != nullptr) {
+            ext = &frame->ExtensionBlocks[j];
             break;
-
         }
-
     }
-    // For dispose = 1, we assume its been drawn
-    px = pixels;
-    if (ext && dispose(ext) == 1 && force_dispose_1 && gifBean->current_frame > 0) {
-        gifBean->current_frame = gifBean->current_frame - 1,
-                drawFrame(gif, gifBean, info, pixels, true);
-    } else if (ext && dispose(ext) == 2 && bg) {
 
-        for (y = 0; y < height; y++) {
-
-            line = (int *) px;
-
-            for (x = 0; x < width; x++) {
-
-                line[x] = argb(255, bg->Red, bg->Green, bg->Blue);
-
+    if (ext && dispose(ext) == 2 && bg) {
+        int clearW = gif->SWidth < bmpWidth ? gif->SWidth : bmpWidth;
+        int clearH = gif->SHeight < bmpHeight ? gif->SHeight : bmpHeight;
+        uint32_t bgColor = argb(255, bg->Red, bg->Green, bg->Blue);
+        for (int y = 0; y < clearH; y++) {
+            uint32_t *line = (uint32_t *) ((uint8_t *) pixels + (size_t) y * info.stride);
+            for (int x = 0; x < clearW; x++) {
+                line[x] = bgColor;
             }
-
-            px = (int *) ((char *) px + info.stride);
-
         }
-
-    } else if (ext && dispose(ext) == 3 && gifBean->current_frame > 1) {
-        gifBean->current_frame = gifBean->current_frame - 2,
-                drawFrame(gif, gifBean, info, pixels, true);
-
+    } else if (ext && dispose(ext) == 3 && frameIndex > 1) {
+        drawFrame(gif, gifBean, info, pixels, frameIndex - 2, depth + 1);
     }
-    px = pixels;
+
+    if (frame->RasterBits == nullptr || frameInfo->Width <= 0 || frameInfo->Height <= 0) {
+        int d = ext ? delay_ms(ext) : 100;
+        return d >= 20 ? d : 100;
+    }
+
     if (frameInfo->Interlace) {
-
-        n = 0;
-
-        inc = 8;
-
-        p = 0;
-
-        px = (int *) ((char *) px + info.stride * frameInfo->Top);
-
-        for (y = frameInfo->Top; y < frameInfo->Top + frameInfo->Height; y++) {
-            line = (int *) px;
-
-            for (x = frameInfo->Left; x < frameInfo->Left + frameInfo->Width; x++) {
-
-                loc = (y - frameInfo->Top) * frameInfo->Width + (x - frameInfo->Left);
-
-                if (ext && frame->RasterBits[loc] == trans_index(ext) && transparency(ext)) {
-
-                    continue;
-
+        static const int interlaceOffset[] = {0, 4, 2, 1};
+        static const int interlaceJump[] = {8, 8, 4, 2};
+        int srcRow = 0;
+        for (int pass = 0; pass < 4; pass++) {
+            for (int dy = interlaceOffset[pass]; dy < frameInfo->Height && srcRow < frameInfo->Height; dy += interlaceJump[pass], srcRow++) {
+                int y = frameInfo->Top + dy;
+                if (y < 0 || y >= bmpHeight) continue;
+                uint32_t *line = (uint32_t *) ((uint8_t *) pixels + (size_t) y * info.stride);
+                for (int dx = 0; dx < frameInfo->Width; dx++) {
+                    int x = frameInfo->Left + dx;
+                    if (x < 0 || x >= bmpWidth) continue;
+                    int loc = srcRow * frameInfo->Width + dx;
+                    uint8_t idx = frame->RasterBits[loc];
+                    if (ext && idx == trans_index(ext) && transparency(ext)) continue;
+                    GifColorType *color = (ext && idx == trans_index(ext))
+                            ? bg
+                            : (idx < colorMap->ColorCount ? &colorMap->Colors[idx] : nullptr);
+                    if (color) {
+                        line[x] = argb(255, color->Red, color->Green, color->Blue);
+                    }
                 }
-
-
-                color = (ext && frame->RasterBits[loc] == trans_index(ext)) ? bg
-                                                                            : &colorMap->Colors[frame->RasterBits[loc]];
-
-                if (color)
-
-                    line[x] = argb(255, color->Red, color->Green, color->Blue);
-
             }
-
-            px = (int *) ((char *) px + info.stride * inc);
-
-            n += inc;
-
-            if (n >= frameInfo->Height) {
-
-                n = 0;
-
-                switch (p) {
-
-                    case 0:
-
-                        px = (int *) ((char *) pixels + info.stride * (4 + frameInfo->Top));
-
-                        inc = 8;
-
-                        p++;
-
-                        break;
-
-                    case 1:
-
-                        px = (int *) ((char *) pixels + info.stride * (2 + frameInfo->Top));
-
-                        inc = 4;
-
-                        p++;
-
-                        break;
-
-                    case 2:
-
-                        px = (int *) ((char *) pixels + info.stride * (1 + frameInfo->Top));
-
-                        inc = 2;
-
-                        p++;
-
-                }
-
-            }
-
         }
-
     } else {
-
-        px = (int *) ((char *) px + info.stride * frameInfo->Top);
-
-        for (y = frameInfo->Top; y < frameInfo->Top + frameInfo->Height; y++) {
-
-            line = (int *) px;
-
-            for (x = frameInfo->Left; x < frameInfo->Left + frameInfo->Width; x++) {
-
-                loc = (y - frameInfo->Top) * frameInfo->Width + (x - frameInfo->Left);
-
-                if (ext && frame->RasterBits[loc] == trans_index(ext) && transparency(ext)) {
-
-                    continue;
-
-                }
-
-                color = (ext && frame->RasterBits[loc] == trans_index(ext)) ? bg
-                                                                            : &colorMap->Colors[frame->RasterBits[loc]];
-
-                if (color)
-
+        for (int dy = 0; dy < frameInfo->Height; dy++) {
+            int y = frameInfo->Top + dy;
+            if (y < 0 || y >= bmpHeight) continue;
+            uint32_t *line = (uint32_t *) ((uint8_t *) pixels + (size_t) y * info.stride);
+            for (int dx = 0; dx < frameInfo->Width; dx++) {
+                int x = frameInfo->Left + dx;
+                if (x < 0 || x >= bmpWidth) continue;
+                int loc = dy * frameInfo->Width + dx;
+                uint8_t idx = frame->RasterBits[loc];
+                if (ext && idx == trans_index(ext) && transparency(ext)) continue;
+                GifColorType *color = (ext && idx == trans_index(ext))
+                        ? bg
+                        : (idx < colorMap->ColorCount ? &colorMap->Colors[idx] : nullptr);
+                if (color) {
                     line[x] = argb(255, color->Red, color->Green, color->Blue);
-
+                }
             }
-
-            px = (int *) ((char *) px + info.stride);
-
         }
     }
 
-    return delay(ext);
+    int d = ext ? delay_ms(ext) : 100;
+    return d >= 20 ? d : 100;
 }
 
-//
-////绘制一张图片
-//void drawFrame(GifFileType *gifFileType, GifBean *gifBean, AndroidBitmapInfo info, void *pixels) {
-//    //播放底层代码
-////        拿到当前帧
-//    SavedImage savedImage = gifFileType->SavedImages[gifBean->current_frame];
-//
-//    GifImageDesc frameInfo = savedImage.ImageDesc;
-//    //整幅图片的首地址
-//    int* px = (int *)pixels;
-////    每一行的首地址
-//    int *line;
-//
-////   其中一个像素的位置  不是指针  在颜色表中的索引
-//    int  pointPixel;
-//    GifByteType  gifByteType;
-//    GifColorType gifColorType;
-//    ColorMapObject* colorMapObject=frameInfo.ColorMap;
-//    px = (int *) ((char*)px + info.stride * frameInfo.Top);
-//    for (int y =frameInfo.Top; y < frameInfo.Top+frameInfo.Height; ++y) {
-//        line=px;
-//        for (int x = frameInfo.Left; x< frameInfo.Left + frameInfo.Width; ++x) {
-//            pointPixel = (y - frameInfo.Top) * frameInfo.Width + (x - frameInfo.Left);
-//            gifByteType = savedImage.RasterBits[pointPixel];
-//            gifColorType = colorMapObject->Colors[gifByteType];
-//            line[x] = argb(255,gifColorType.Red, gifColorType.Green, gifColorType.Blue);
-//        }
-//        px = (int *) ((char*)px + info.stride);
-//    }
-//
-//}
 extern "C"
 JNIEXPORT jint JNICALL
 Java_app_hitomi_core_util_GifHandler_updateFrame__JLandroid_graphics_Bitmap_2(JNIEnv *env,
-                                                                        jobject instance,
-                                                                        jlong ndkGif,
-                                                                        jobject bitmap) {
-
-    //强转代表gif图片的结构体
-    GifFileType *gifFileType = (GifFileType *) ndkGif;
-    GifBean *gifBean = (GifBean *) gifFileType->UserData;
-    AndroidBitmapInfo info;
-    //代表一幅图片的像素数组
-    void *pixels;
-    AndroidBitmap_getInfo(env, bitmap, &info);
-    //锁定bitmap  一幅图片--》二维 数组   ===一个二维数组
-    AndroidBitmap_lockPixels(env, bitmap, &pixels);
-    drawFrame(gifFileType, gifBean, info, pixels, false);
-    //播放完成之后   循环到下一帧
-    gifBean->current_frame += 1;
-//    LOGE("当前帧  %d  ", gifBean->current_frame);
-    if (gifBean->current_frame >= gifBean->total_frame - 1) {
-        gifBean->current_frame = 0;
-//        LOGE("重新过来  %d  ", gifBean->current_frame);
+                                                                              jobject instance,
+                                                                              jlong ndkGif,
+                                                                              jobject bitmap) {
+    GifFileType *gifFileType = (GifFileType *) (intptr_t) ndkGif;
+    if (gifFileType == nullptr || bitmap == nullptr) {
+        return -1;
     }
+    GifBean *gifBean = (GifBean *) gifFileType->UserData;
+    if (gifBean == nullptr || gifBean->total_frame <= 0) {
+        return -1;
+    }
+
+    AndroidBitmapInfo info;
+    if (AndroidBitmap_getInfo(env, bitmap, &info) != ANDROID_BITMAP_RESULT_SUCCESS ||
+        info.format != ANDROID_BITMAP_FORMAT_RGBA_8888) {
+        return -1;
+    }
+
+    void *pixels = nullptr;
+    if (AndroidBitmap_lockPixels(env, bitmap, &pixels) != ANDROID_BITMAP_RESULT_SUCCESS ||
+        pixels == nullptr) {
+        return -1;
+    }
+
+    int frameToDraw = gifBean->current_frame;
+    if (frameToDraw < 0 || frameToDraw >= gifBean->total_frame) {
+        frameToDraw = 0;
+    }
+    int delayVal = drawFrame(gifFileType, gifBean, info, pixels, frameToDraw, 0);
+    if (gifBean->delays != nullptr && gifBean->delays[frameToDraw] >= 20) {
+        delayVal = gifBean->delays[frameToDraw];
+    }
+
+    gifBean->current_frame = (frameToDraw + 1) % gifBean->total_frame;
     AndroidBitmap_unlockPixels(env, bitmap);
-    return gifBean->dealys[gifBean->current_frame];
+    return delayVal;
 }

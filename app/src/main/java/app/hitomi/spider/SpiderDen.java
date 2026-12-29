@@ -282,7 +282,11 @@ public final class SpiderDen {
 
     private boolean containInDownloadDir(int index) {
         UniFile dir = getDownloadDir();
-        return dir != null && findImageFile(dir, index) != null;
+        if (dir == null) {
+            return false;
+        }
+        UniFile file = findImageFile(dir, index);
+        return file != null && file.length() > 0;
     }
 
     /**
@@ -312,6 +316,7 @@ public final class SpiderDen {
         }
 
         OutputStream os = null;
+        UniFile file = null;
         try {
             // Get extension
             String extension;
@@ -328,15 +333,20 @@ public final class SpiderDen {
             }
             // Fix extension
             extension = fixExtension(extension);
+            removeFromDownloadDir(index);
             // Copy from cache to download dir
-            UniFile file = dir.createFile(generateImageFilename(index, extension));
+            file = dir.createFile(generateImageFilename(index, extension));
             if (file == null) {
                 return false;
             }
             os = file.openOutputStream();
             IOUtils.copy(pipe.open(), os);
-            return true;
+            os.flush();
+            return file.length() > 0;
         } catch (IOException e) {
+            if (file != null) {
+                file.delete();
+            }
             return false;
         } finally {
             IOUtils.closeQuietly(os);
@@ -412,6 +422,7 @@ public final class SpiderDen {
             extension = fixExtension(extension);
         }
 
+        removeFromDownloadDir(index);
         UniFile file = dir.createFile(generateImageFilename(index, extension));
         if (file != null) {
             return new UniFileOutputStreamPipe(file);

@@ -47,6 +47,7 @@ import androidx.compose.material3.TextButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.window.PopupProperties
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,6 +75,9 @@ fun SearchCardFooter(
     clearEnabled: Boolean,
     modifier: Modifier = Modifier,
     blocking: Boolean = false,
+    active: Boolean = true,
+    languageMenuExpanded: Boolean? = null,
+    onLanguageMenuExpandedChange: ((Boolean) -> Unit)? = null,
 ) {
     Row(
         modifier = modifier
@@ -83,8 +87,16 @@ fun SearchCardFooter(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (!blocking) LanguageSelector(Modifier.weight(1f))
-        else Spacer(Modifier.weight(1f))
+        if (!blocking) {
+            LanguageSelector(
+                active = active,
+                externalExpanded = languageMenuExpanded,
+                onExternalExpandedChange = onLanguageMenuExpandedChange,
+                modifier = Modifier.weight(1f),
+            )
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
 
         if (!blocking) IconButton(onClick = onHistoryClick) {
             Icon(
@@ -116,10 +128,24 @@ fun SearchCardFooter(
 }
 
 @Composable
-private fun LanguageSelector(modifier: Modifier = Modifier) {
+private fun LanguageSelector(
+    active: Boolean = true,
+    externalExpanded: Boolean? = null,
+    onExternalExpandedChange: ((Boolean) -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
     val languages = rememberLanguageOptions()
-    var expanded by remember { mutableStateOf(false) }
-    BackHandler(expanded) { expanded = false }
+    val screenCovered = LocalScreenCovered.current
+    var localExpanded by remember { mutableStateOf(false) }
+    val expanded = externalExpanded ?: localExpanded
+    val setExpanded: (Boolean) -> Unit = { value ->
+        if (onExternalExpandedChange != null) onExternalExpandedChange(value)
+        else localExpanded = value
+    }
+    LaunchedEffect(active, screenCovered) {
+        if (!active || screenCovered) setExpanded(false)
+    }
+    BackHandler(expanded && active && !screenCovered) { setExpanded(false) }
 
     val selected = DefaultQuery.languages
     val anyLanguage = stringResource(R.string.default_query_dialog_language_selector_none)
@@ -135,7 +161,7 @@ private fun LanguageSelector(modifier: Modifier = Modifier) {
     }
 
     Box(modifier) {
-        TextButton(onClick = { expanded = true }) {
+        TextButton(onClick = { setExpanded(true) }) {
             Icon(Icons.Default.Translate, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(
@@ -149,7 +175,7 @@ private fun LanguageSelector(modifier: Modifier = Modifier) {
 
         DropdownMenu(
             expanded = expanded,
-            onDismissRequest = { expanded = false },
+            onDismissRequest = { setExpanded(false) },
             modifier = Modifier.heightIn(max = 320.dp),
             properties = PopupProperties(focusable = false),
         ) {

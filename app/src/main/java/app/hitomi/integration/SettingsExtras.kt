@@ -68,7 +68,11 @@ object SettingsExtras {
         fragment.preferenceScreen.addPreference(Preference(context).apply {
             isIconSpaceReserved = false
             key = "hitomi_export"; title = "备份本地数据"; summary = "收藏、书签、历史、下载记录，以及 HitomiEngine 搜索数据和常用设置；不包含漫画文件"
-            setOnPreferenceClickListener { create.launch("Hitomi-backup-${java.time.LocalDate.now()}.json"); true }
+            setOnPreferenceClickListener {
+                val dateStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+                create.launch("Hitomi-backup-$dateStr.json")
+                true
+            }
         })
         fragment.preferenceScreen.addPreference(Preference(context).apply {
             isIconSpaceReserved = false

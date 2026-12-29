@@ -52,7 +52,6 @@ import app.hitomi.client.EhEngine;
 import app.hitomi.client.data.EhNewsDetail;
 import app.hitomi.client.data.GalleryDetail;
 import app.hitomi.client.data.userTag.UserTagList;
-import app.hitomi.download.ArchiverDownloader;
 import app.hitomi.download.DownloadManager;
 import app.hitomi.spider.SpiderDen;
 import app.hitomi.ui.CommonOperations;
@@ -145,6 +144,18 @@ public class EhApplication extends RecordingApplication {
 
     private final ExecutorService executorService = Executors.newCachedThreadPool();
 
+    private static volatile boolean sA7ZipInitialized = false;
+
+    public static void ensureA7ZipInitialized(@NonNull Context context) {
+        if (sA7ZipInitialized) return;
+        synchronized (EhApplication.class) {
+            if (!sA7ZipInitialized) {
+                A7Zip.initialize(context.getApplicationContext());
+                sA7ZipInitialized = true;
+            }
+        }
+    }
+
     public static EhApplication getInstance() {
         return instance;
     }
@@ -196,10 +207,6 @@ public class EhApplication extends RecordingApplication {
 //        Image1.initialize(this);
         Image.initialize(this);
         Native.initialize();
-        // 实际作用不确定，但是与64位应用有冲突
-//        A7Zip.loadLibrary(A7ZipExtractLite.LIBRARY, libname -> ReLinker.loadLibrary(EhApplication.this, libname));
-        // 64位适配
-        A7Zip.initialize(this);
         if (EhDB.needMerge()) {
             EhDB.mergeOldDB(this);
         }
@@ -570,11 +577,13 @@ public class EhApplication extends RecordingApplication {
     }
 
     private static int getMemoryCacheMaxSize() {
-        return Math.min(20 * 1024 * 1024, (int) OSUtils.getAppMaxMemory());
+        long maxMemory = OSUtils.getAppMaxMemory();
+        long target = Math.max(20L * 1024L * 1024L, maxMemory / 8L);
+        return (int) Math.min(64L * 1024L * 1024L, Math.min(target, maxMemory));
     }
 
     @NonNull
-    public static Conaco<Image> getConaco(@NonNull Context context) {
+    public static synchronized Conaco<Image> getConaco(@NonNull Context context) {
         EhApplication application = ((EhApplication) context.getApplicationContext());
         if (application.mConaco == null) {
             Conaco.Builder<Image> builder = new Conaco.Builder<>();
@@ -603,6 +612,7 @@ public class EhApplication extends RecordingApplication {
                 GalleryDetail gd = application.mGalleryDetailCache.get(gid);
                 if (gd != null) {
                     gd.favoriteSlot = slot;
+                    gd.isFavorited = (slot != -2);
                 }
             });
         }

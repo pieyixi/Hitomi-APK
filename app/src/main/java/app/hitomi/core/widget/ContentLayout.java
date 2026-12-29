@@ -64,7 +64,7 @@ public class ContentLayout extends FrameLayout {
     private RefreshLayout mRefreshLayout;
     private EasyRecyclerView mRecyclerView;
     private FastScroller mFastScroller;
-    private View mPartialPageProgress;
+    private TrackLoadingBar mPartialPageProgress;
 
     private ContentHelper mContentHelper;
 
@@ -111,10 +111,10 @@ public class ContentLayout extends FrameLayout {
                 R.color.loading_indicator_green,
                 R.color.loading_indicator_yellow);
         mRefreshLayout.setFooterColorSchemeResources(
-                R.color.loading_indicator_red,
-                R.color.loading_indicator_blue,
-                R.color.loading_indicator_green,
-                R.color.loading_indicator_orange);
+                android.R.color.transparent,
+                android.R.color.transparent,
+                android.R.color.transparent,
+                android.R.color.transparent);
 
         mRecyclerViewOriginTop = mRecyclerView.getPaddingTop();
         mRecyclerViewOriginBottom = mRecyclerView.getPaddingBottom();
@@ -161,8 +161,9 @@ public class ContentLayout extends FrameLayout {
                 mRecyclerView.getPaddingTop(), mRecyclerView.getPaddingRight(),
                 mRecyclerViewOriginBottom + fitPaddingBottom);
         FrameLayout.LayoutParams progress = (FrameLayout.LayoutParams) mPartialPageProgress.getLayoutParams();
-        if (progress.bottomMargin != fitPaddingBottom) {
-            progress.bottomMargin = fitPaddingBottom;
+        int targetBottom = LayoutUtils.dp2pix(getContext(), 6) + fitPaddingBottom;
+        if (progress.bottomMargin != targetBottom) {
+            progress.bottomMargin = targetBottom;
             mPartialPageProgress.setLayoutParams(progress);
         }
     }
@@ -270,11 +271,12 @@ public class ContentLayout extends FrameLayout {
         private int mCurrentTaskType;
         private int mCurrentTaskPage;
         private int mPreviewTaskId = IntIdGenerator.INVALID_ID;
-        private View mPartialPageProgress;
+        private TrackLoadingBar mPartialPageProgress;
         private boolean mWaitingAtPartialEdge;
+        private boolean mFooterLoading;
         private final Runnable mShowPartialIndicator = () -> {
-            if (hasPartialFirstPage() && mWaitingAtPartialEdge) {
-                mPartialPageProgress.setVisibility(View.VISIBLE);
+            if (!mFooterLoading && hasPartialFirstPage() && mWaitingAtPartialEdge) {
+                mPartialPageProgress.setLoading(true);
             }
         };
 
@@ -291,7 +293,7 @@ public class ContentLayout extends FrameLayout {
                 }
                 if (!mRefreshLayout.isRefreshing() && mRefreshLayout.isAlmostBottom() && (mEndPage < mPages || mNextPage == -1 || mPages == -1)) {
                     // Get next page
-                    mRefreshLayout.setFooterRefreshing(true);
+                    setFooterRefreshing(true);
                     mOnRefreshListener.onFooterRefresh();
                 }
             }
@@ -319,15 +321,17 @@ public class ContentLayout extends FrameLayout {
             @Override
             public void onFooterRefresh() {
                 if (hasPartialFirstPage()) {
-                    mRefreshLayout.setFooterRefreshing(false);
+                    setFooterRefreshing(false);
                     return;
                 }
                 if (mEndPage == -1 || mPages == -1) {
+                    setFooterLoading(true);
                     mCurrentTaskId = mIdGenerator.nextId();
                     mCurrentTaskType = TYPE_NEXT_PAGE_KEEP_POS;
 //                    mCurrentTaskPage = mPages+1;
                     getExPageData(GOTO_NEXT_PAGE, mCurrentTaskId, mPages);
                 } else if (mEndPage < mPages) {
+                    setFooterLoading(true);
                     // Get next page
                     // Fill pages before NextPage with empty list
                     while (mNextPage > mEndPage && mEndPage < mPages) {
@@ -341,14 +345,11 @@ public class ContentLayout extends FrameLayout {
                     mCurrentTaskPage = mEndPage;
                     getPageData(mCurrentTaskId, mCurrentTaskType, mCurrentTaskPage);
                 } else if (mEndPage == mPages) {
-                    // Refresh last page
-                    mCurrentTaskId = mIdGenerator.nextId();
-                    mCurrentTaskType = TYPE_REFRESH_PAGE;
-                    mCurrentTaskPage = mEndPage - 1;
-                    getPageData(mCurrentTaskId, mCurrentTaskType, mCurrentTaskPage);
+                    // Already at the last page; stop cleanly instead of re-fetching it on every pull-up.
+                    setFooterRefreshing(false);
                 } else {
                     Log.e(TAG, "Try to footer refresh, but mEndPage = " + mEndPage + ", mPages = " + mPages);
-                    mRefreshLayout.setFooterRefreshing(false);
+                    setFooterRefreshing(false);
                 }
             }
         };
@@ -580,15 +581,39 @@ public class ContentLayout extends FrameLayout {
             }
         }
 
+        private void setFooterLoading(boolean loading) {
+            if (mFooterLoading == loading) return;
+            mFooterLoading = loading;
+            updatePartialIndicator();
+        }
+
+        private void setFooterRefreshing(boolean refreshing) {
+            mRefreshLayout.setFooterRefreshing(refreshing);
+            setFooterLoading(refreshing);
+        }
+
         private void updatePartialIndicator() {
+            if (mPartialPageProgress == null) return;
+            if (mFooterLoading) {
+                mWaitingAtPartialEdge = false;
+                mPartialPageProgress.removeCallbacks(mShowPartialIndicator);
+                mPartialPageProgress.setLoading(true);
+                return;
+            }
             boolean waiting = hasPartialFirstPage() && !mRecyclerView.canScrollVertically(1);
-            if (mWaitingAtPartialEdge == waiting) return;
+            if (mWaitingAtPartialEdge == waiting) {
+                if (!waiting) {
+                    mPartialPageProgress.removeCallbacks(mShowPartialIndicator);
+                    mPartialPageProgress.setLoading(false);
+                }
+                return;
+            }
             mWaitingAtPartialEdge = waiting;
             if (waiting) {
                 mPartialPageProgress.postDelayed(mShowPartialIndicator, 120);
             } else {
                 mPartialPageProgress.removeCallbacks(mShowPartialIndicator);
-                mPartialPageProgress.setVisibility(View.GONE);
+                mPartialPageProgress.setLoading(false);
             }
         }
 
@@ -685,12 +710,12 @@ public class ContentLayout extends FrameLayout {
             if (mData.isEmpty()) {
                 // Ui change, show empty string
                 mRefreshLayout.setHeaderRefreshing(false);
-                mRefreshLayout.setFooterRefreshing(false);
+                setFooterRefreshing(false);
                 showEmptyString();
             } else {
                 // Ui change, show content
                 mRefreshLayout.setHeaderRefreshing(false);
-                mRefreshLayout.setFooterRefreshing(false);
+                setFooterRefreshing(false);
                 showContent();
 
                 // RecyclerView scroll
@@ -720,7 +745,7 @@ public class ContentLayout extends FrameLayout {
                 notifyDataSetChanged();
 
                 mRefreshLayout.setHeaderRefreshing(false);
-                mRefreshLayout.setFooterRefreshing(false);
+                setFooterRefreshing(false);
                 showEmptyString();
             } else {
                 mData.clear();
@@ -731,7 +756,7 @@ public class ContentLayout extends FrameLayout {
 
                 // Ui change, show content
                 mRefreshLayout.setHeaderRefreshing(false);
-                mRefreshLayout.setFooterRefreshing(false);
+                setFooterRefreshing(false);
                 showContent();
 
                 if (mRecyclerView.isAttachedToWindow()) {
@@ -762,12 +787,12 @@ public class ContentLayout extends FrameLayout {
                 if (mData.isEmpty()) {
                     // Ui change, show empty string
                     mRefreshLayout.setHeaderRefreshing(false);
-                    mRefreshLayout.setFooterRefreshing(false);
+                    setFooterRefreshing(false);
                     showEmptyString();
                 } else {
                     // Ui change, show content
                     mRefreshLayout.setHeaderRefreshing(false);
-                    mRefreshLayout.setFooterRefreshing(false);
+                    setFooterRefreshing(false);
                     showContent();
 
                     if (mCurrentTaskType == TYPE_NEXT_PAGE && mRecyclerView.isAttachedToWindow()) {
@@ -788,7 +813,7 @@ public class ContentLayout extends FrameLayout {
 
                 // Ui change, show content
                 mRefreshLayout.setHeaderRefreshing(false);
-                mRefreshLayout.setFooterRefreshing(false);
+                setFooterRefreshing(false);
                 showContent();
 
                 if (mRecyclerView.isAttachedToWindow()) {
@@ -825,12 +850,12 @@ public class ContentLayout extends FrameLayout {
                 if (mData.isEmpty()) {
                     // Ui change, show empty string
                     mRefreshLayout.setHeaderRefreshing(false);
-                    mRefreshLayout.setFooterRefreshing(false);
+                    setFooterRefreshing(false);
                     showEmptyString();
                 } else {
                     // Ui change, show content
                     mRefreshLayout.setHeaderRefreshing(false);
-                    mRefreshLayout.setFooterRefreshing(false);
+                    setFooterRefreshing(false);
                     showContent();
 
                     if (mCurrentTaskType == TYPE_PRE_PAGE && mRecyclerView.isAttachedToWindow()) {
@@ -851,7 +876,7 @@ public class ContentLayout extends FrameLayout {
 
                 // Ui change, show content
                 mRefreshLayout.setHeaderRefreshing(false);
-                mRefreshLayout.setFooterRefreshing(false);
+                setFooterRefreshing(false);
                 showContent();
 
                 if (mRecyclerView.isAttachedToWindow()) {
@@ -886,7 +911,7 @@ public class ContentLayout extends FrameLayout {
                 onClearData();
                 notifyDataSetChanged();
                 mRefreshLayout.setHeaderRefreshing(false);
-                mRefreshLayout.setFooterRefreshing(false);
+                setFooterRefreshing(false);
                 showEmptyString();
             } else {
                 mData.clear();
@@ -897,7 +922,7 @@ public class ContentLayout extends FrameLayout {
 
                 // Ui change, show content
                 mRefreshLayout.setHeaderRefreshing(false);
-                mRefreshLayout.setFooterRefreshing(false);
+                setFooterRefreshing(false);
                 showContent();
 
                 // RecyclerView scroll
@@ -929,7 +954,7 @@ public class ContentLayout extends FrameLayout {
                 mPreviewTaskId = IntIdGenerator.INVALID_ID;
                 updatePartialIndicator();
                 mRefreshLayout.setHeaderRefreshing(false);
-                mRefreshLayout.setFooterRefreshing(false);
+                setFooterRefreshing(false);
 
                 String readableError;
                 if (e != null) {
@@ -980,18 +1005,18 @@ public class ContentLayout extends FrameLayout {
                 default:
                 case REFRESH_TYPE_HEADER:
                     showContent();
-                    mRefreshLayout.setFooterRefreshing(false);
+                    setFooterRefreshing(false);
                     mRefreshLayout.setHeaderRefreshing(true);
                     break;
                 case REFRESH_TYPE_FOOTER:
                     showContent();
                     mRefreshLayout.setHeaderRefreshing(false);
-                    mRefreshLayout.setFooterRefreshing(true);
+                    setFooterRefreshing(true);
                     break;
                 case REFRESH_TYPE_PROGRESS_VIEW:
                     showProgressBar();
                     mRefreshLayout.setHeaderRefreshing(false);
-                    mRefreshLayout.setFooterRefreshing(false);
+                    setFooterRefreshing(false);
                     break;
             }
 
@@ -1038,7 +1063,7 @@ public class ContentLayout extends FrameLayout {
             mCurrentTaskId = mIdGenerator.nextId();
             updatePartialIndicator();
             mRefreshLayout.setHeaderRefreshing(false);
-            mRefreshLayout.setFooterRefreshing(false);
+            setFooterRefreshing(false);
         }
 
         private int getPageStart(int page) {
@@ -1076,6 +1101,10 @@ public class ContentLayout extends FrameLayout {
             return getPageForPosition(LayoutManagerUtils.getLastVisibleItemPosition(mRecyclerView.getLayoutManager()));
         }
 
+        public int getEndPage() {
+            return mEndPage;
+        }
+
         public boolean canGoTo() {
             return !hasPartialFirstPage() && isContentShowing();
         }
@@ -1089,7 +1118,7 @@ public class ContentLayout extends FrameLayout {
         public void goTo(int page) throws IndexOutOfBoundsException {
             if (hasPartialFirstPage()) return;
             if (page == -996) {
-                mRefreshLayout.setFooterRefreshing(false);
+                setFooterRefreshing(false);
                 mRefreshLayout.setHeaderRefreshing(true);
 
                 mCurrentTaskId = mIdGenerator.nextId();
@@ -1107,7 +1136,7 @@ public class ContentLayout extends FrameLayout {
                 LayoutManagerUtils.scrollToPositionWithOffset(mRecyclerView.getLayoutManager(), position, 0);
                 onScrollToPosition(position);
             } else if (page == mStartPage - 1) {
-                mRefreshLayout.setFooterRefreshing(false);
+                setFooterRefreshing(false);
                 mRefreshLayout.setHeaderRefreshing(true);
 
                 mCurrentTaskId = mIdGenerator.nextId();
@@ -1116,14 +1145,14 @@ public class ContentLayout extends FrameLayout {
                 getPageData(mCurrentTaskId, mCurrentTaskType, mCurrentTaskPage);
             } else if (page == mEndPage) {
                 mRefreshLayout.setHeaderRefreshing(false);
-                mRefreshLayout.setFooterRefreshing(true);
+                setFooterRefreshing(true);
 
                 mCurrentTaskId = mIdGenerator.nextId();
                 mCurrentTaskType = TYPE_NEXT_PAGE;
                 mCurrentTaskPage = page;
                 getPageData(mCurrentTaskId, mCurrentTaskType, mCurrentTaskPage);
             } else {
-                mRefreshLayout.setFooterRefreshing(false);
+                setFooterRefreshing(false);
                 mRefreshLayout.setHeaderRefreshing(true);
 
                 mCurrentTaskId = mIdGenerator.nextId();

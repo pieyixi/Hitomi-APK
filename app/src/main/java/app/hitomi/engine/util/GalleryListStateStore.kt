@@ -61,14 +61,18 @@ data class GalleryListState(
  * replacing it with where you actually were.
  */
 class GalleryListStateStore(private val fileName: String) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val writeDispatcher = Dispatchers.IO.limitedParallelism(1)
+    private val scope = CoroutineScope(SupervisorJob() + writeDispatcher)
 
     private lateinit var store: DataStore<GalleryListState>
 
     var state by mutableStateOf(GalleryListState())
         private set
 
-    fun init(context: Context) {
+    fun init(context: Context) = runBlocking { initAsync(context) }
+
+    suspend fun initAsync(context: Context) {
         store = DataStoreFactory.create(
             serializer = GalleryListStateSerializer,
             corruptionHandler = ReplaceFileCorruptionHandler {
@@ -79,7 +83,7 @@ class GalleryListStateStore(private val fileName: String) {
             produceFile = { context.dataStoreFile(fileName) },
         )
 
-        state = runBlocking { store.data.first() }
+        state = store.data.first()
     }
 
     fun set(newState: GalleryListState) {

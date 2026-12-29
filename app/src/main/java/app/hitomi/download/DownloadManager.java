@@ -93,6 +93,8 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
     private DownloadInfo mCurrentTask;
     @Nullable
     private SpiderQueen mCurrentSpider;
+    @Nullable
+    private SpiderQueen.OnSpiderListener mCurrentSpiderListener;
 
     private final ConcurrentPool<NotifyTask> mNotifyTaskPool = new ConcurrentPool<>(5);
 
@@ -322,7 +324,8 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
             SpiderQueen spider = SpiderQueen.obtainSpiderQueen(mContext, info, SpiderQueen.MODE_DOWNLOAD);
             mCurrentTask = info;
             mCurrentSpider = spider;
-            spider.addOnSpiderListener(this);
+            mCurrentSpiderListener = new BoundSpiderListener(spider);
+            spider.addOnSpiderListener(mCurrentSpiderListener);
             info.state = DownloadInfo.STATE_DOWNLOAD;
             info.speed = -1;
             info.remaining = -1;
@@ -395,6 +398,8 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
                 Log.e(TAG, "Can't find download info list with label: " + label);
                 return;
             }
+            Long currentCount = mLabelCountMap.get(info.label);
+            mLabelCountMap.put(info.label, currentCount == null ? 1L : currentCount + 1L);
             list.addFirst(info);
 
             // Add to all download list and map
@@ -409,7 +414,7 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
 
             // Notify
             for (DownloadInfoListener l : mDownloadInfoListeners) {
-                l.onAdd(info, list, list.size() - 1);
+                l.onAdd(info, list, 0);
             }
             // Make sure download is running
             ensureDownload();
@@ -608,7 +613,7 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
 
         // Notify
         for (DownloadInfoListener l : mDownloadInfoListeners) {
-            l.onAdd(info, list, list.size() - 1);
+            l.onAdd(info, list, 0);
         }
     }
 
@@ -646,7 +651,7 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
         EhDB.putDownloadInfo(info);
 
         for (DownloadInfoListener l : mDownloadInfoListeners) {
-            l.onAdd(info, list, list.size() - 1);
+            l.onAdd(info, list, 0);
         }
     }
 
@@ -811,7 +816,9 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
                     } catch (IOException e) {
                         Log.e(TAG, "Can't write SpiderInfo", e);
                     }
+                    app.hitomi.EhApplication.getSpiderInfoCache(mContext).remove(Long.toString(downloadInfo.gid));
                 }
+                SpiderQueen.clearStartPageCache();
                 return null;
             }
         }.executeOnExecutor(IoThreadPoolExecutor.Companion.getInstance());
@@ -847,13 +854,18 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
     private DownloadInfo stopCurrentDownloadInternal() {
         DownloadInfo info = mCurrentTask;
         SpiderQueen spider = mCurrentSpider;
+        SpiderQueen.OnSpiderListener listener = mCurrentSpiderListener;
         // Release spider
         if (spider != null) {
+            if (listener != null) {
+                spider.removeOnSpiderListener(listener);
+            }
             spider.removeOnSpiderListener(DownloadManager.this);
             SpiderQueen.releaseSpiderQueen(spider, SpiderQueen.MODE_DOWNLOAD);
         }
         mCurrentTask = null;
         mCurrentSpider = null;
+        mCurrentSpiderListener = null;
         // Stop speed reminder
         mSpeedReminder.stop();
         if (info == null) {
@@ -1051,64 +1063,136 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
         return mCurrentTask == null && mWaitList.isEmpty();
     }
 
-    @Override
-    public void onGetPages(int pages) {
+    private class BoundSpiderListener implements SpiderQueen.OnSpiderListener {
+        private final SpiderQueen mEmitter;
+
+        BoundSpiderListener(SpiderQueen emitter) {
+            mEmitter = emitter;
+        }
+
+        @Override
+        public void onGetPages(int pages) {
+            postOnGetPages(mEmitter, pages);
+        }
+
+        @Override
+        public void onGet509(int index) {
+            postOnGet509(mEmitter, index);
+        }
+
+        @Override
+        public void onPageDownload(int index, long contentLength, long receivedSize, int bytesRead) {
+            postOnPageDownload(mEmitter, index, contentLength, receivedSize, bytesRead);
+        }
+
+        @Override
+        public void onPageSuccess(int index, int finished, int downloaded, int total) {
+            postOnPageSuccess(mEmitter, index, finished, downloaded, total);
+        }
+
+        @Override
+        public void onPageFailure(int index, String error, int finished, int downloaded, int total) {
+            postOnPageFailure(mEmitter, index, error, finished, downloaded, total);
+        }
+
+        @Override
+        public void onFinish(int finished, int downloaded, int total) {
+            postOnFinish(mEmitter, finished, downloaded, total);
+        }
+
+        @Override
+        public void onGetImageSuccess(int index, Image image) {
+            // Ignore
+        }
+
+        @Override
+        public void onGetImageFailure(int index, String error) {
+            // Ignore
+        }
+    }
+
+    private void postOnGetPages(@Nullable SpiderQueen emitter, int pages) {
         NotifyTask task = mNotifyTaskPool.pop();
         if (task == null) {
             task = new NotifyTask();
         }
-        task.setOnGetPagesData(pages);
+        task.setOnGetPagesData(emitter, pages);
         SimpleHandler.getInstance().post(task);
+    }
+
+    private void postOnGet509(@Nullable SpiderQueen emitter, int index) {
+        NotifyTask task = mNotifyTaskPool.pop();
+        if (task == null) {
+            task = new NotifyTask();
+        }
+        task.setOnGet509Data(emitter, index);
+        SimpleHandler.getInstance().post(task);
+    }
+
+    private void postOnPageDownload(@Nullable SpiderQueen emitter, int index, long contentLength, long receivedSize, int bytesRead) {
+        NotifyTask task = mNotifyTaskPool.pop();
+        if (task == null) {
+            task = new NotifyTask();
+        }
+        task.setOnPageDownloadData(emitter, index, contentLength, receivedSize, bytesRead);
+        SimpleHandler.getInstance().post(task);
+    }
+
+    private void postOnPageSuccess(@Nullable SpiderQueen emitter, int index, int finished, int downloaded, int total) {
+        NotifyTask task = mNotifyTaskPool.pop();
+        if (task == null) {
+            task = new NotifyTask();
+        }
+        task.setOnPageSuccessData(emitter, index, finished, downloaded, total);
+        SimpleHandler.getInstance().post(task);
+    }
+
+    private void postOnPageFailure(@Nullable SpiderQueen emitter, int index, String error, int finished, int downloaded, int total) {
+        NotifyTask task = mNotifyTaskPool.pop();
+        if (task == null) {
+            task = new NotifyTask();
+        }
+        task.setOnPageFailureDate(emitter, index, error, finished, downloaded, total);
+        SimpleHandler.getInstance().post(task);
+    }
+
+    private void postOnFinish(@Nullable SpiderQueen emitter, int finished, int downloaded, int total) {
+        NotifyTask task = mNotifyTaskPool.pop();
+        if (task == null) {
+            task = new NotifyTask();
+        }
+        task.setOnFinishDate(emitter, finished, downloaded, total);
+        SimpleHandler.getInstance().post(task);
+    }
+
+    @Override
+    public void onGetPages(int pages) {
+        postOnGetPages(mCurrentSpider, pages);
     }
 
     @Override
     public void onGet509(int index) {
-        NotifyTask task = mNotifyTaskPool.pop();
-        if (task == null) {
-            task = new NotifyTask();
-        }
-        task.setOnGet509Data(index);
-        SimpleHandler.getInstance().post(task);
+        postOnGet509(mCurrentSpider, index);
     }
 
     @Override
     public void onPageDownload(int index, long contentLength, long receivedSize, int bytesRead) {
-        NotifyTask task = mNotifyTaskPool.pop();
-        if (task == null) {
-            task = new NotifyTask();
-        }
-        task.setOnPageDownloadData(index, contentLength, receivedSize, bytesRead);
-        SimpleHandler.getInstance().post(task);
+        postOnPageDownload(mCurrentSpider, index, contentLength, receivedSize, bytesRead);
     }
 
     @Override
     public void onPageSuccess(int index, int finished, int downloaded, int total) {
-        NotifyTask task = mNotifyTaskPool.pop();
-        if (task == null) {
-            task = new NotifyTask();
-        }
-        task.setOnPageSuccessData(index, finished, downloaded, total);
-        SimpleHandler.getInstance().post(task);
+        postOnPageSuccess(mCurrentSpider, index, finished, downloaded, total);
     }
 
     @Override
     public void onPageFailure(int index, String error, int finished, int downloaded, int total) {
-        NotifyTask task = mNotifyTaskPool.pop();
-        if (task == null) {
-            task = new NotifyTask();
-        }
-        task.setOnPageFailureDate(index, error, finished, downloaded, total);
-        SimpleHandler.getInstance().post(task);
+        postOnPageFailure(mCurrentSpider, index, error, finished, downloaded, total);
     }
 
     @Override
     public void onFinish(int finished, int downloaded, int total) {
-        NotifyTask task = mNotifyTaskPool.pop();
-        if (task == null) {
-            task = new NotifyTask();
-        }
-        task.setOnFinishDate(finished, downloaded, total);
-        SimpleHandler.getInstance().post(task);
+        postOnFinish(mCurrentSpider, finished, downloaded, total);
     }
 
     @Override
@@ -1130,6 +1214,8 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
         public static final int TYPE_ON_PAGE_FAILURE = 4;
         public static final int TYPE_ON_FINISH = 5;
 
+        @Nullable
+        private SpiderQueen mEmitter;
         private int mType;
         private int mPages;
         private int mIndex;
@@ -1142,17 +1228,20 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
         private int mDownloaded;
         private int mTotal;
 
-        public void setOnGetPagesData(int pages) {
+        public void setOnGetPagesData(@Nullable SpiderQueen emitter, int pages) {
+            mEmitter = emitter;
             mType = TYPE_ON_GET_PAGES;
             mPages = pages;
         }
 
-        public void setOnGet509Data(int index) {
+        public void setOnGet509Data(@Nullable SpiderQueen emitter, int index) {
+            mEmitter = emitter;
             mType = TYPE_ON_GET_509;
             mIndex = index;
         }
 
-        public void setOnPageDownloadData(int index, long contentLength, long receivedSize, int bytesRead) {
+        public void setOnPageDownloadData(@Nullable SpiderQueen emitter, int index, long contentLength, long receivedSize, int bytesRead) {
+            mEmitter = emitter;
             mType = TYPE_ON_PAGE_DOWNLOAD;
             mIndex = index;
             mContentLength = contentLength;
@@ -1160,7 +1249,8 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
             mBytesRead = bytesRead;
         }
 
-        public void setOnPageSuccessData(int index, int finished, int downloaded, int total) {
+        public void setOnPageSuccessData(@Nullable SpiderQueen emitter, int index, int finished, int downloaded, int total) {
+            mEmitter = emitter;
             mType = TYPE_ON_PAGE_SUCCESS;
             mIndex = index;
             mFinished = finished;
@@ -1168,7 +1258,8 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
             mTotal = total;
         }
 
-        public void setOnPageFailureDate(int index, String error, int finished, int downloaded, int total) {
+        public void setOnPageFailureDate(@Nullable SpiderQueen emitter, int index, String error, int finished, int downloaded, int total) {
+            mEmitter = emitter;
             mType = TYPE_ON_PAGE_FAILURE;
             mIndex = index;
             mError = error;
@@ -1177,7 +1268,8 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
             mTotal = total;
         }
 
-        public void setOnFinishDate(int finished, int downloaded, int total) {
+        public void setOnFinishDate(@Nullable SpiderQueen emitter, int finished, int downloaded, int total) {
+            mEmitter = emitter;
             mType = TYPE_ON_FINISH;
             mFinished = finished;
             mDownloaded = downloaded;
@@ -1186,6 +1278,11 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
 
         @Override
         public void run() {
+            if (mEmitter == null || mEmitter != mCurrentSpider) {
+                mEmitter = null;
+                mNotifyTaskPool.push(this);
+                return;
+            }
             switch (mType) {
                 case TYPE_ON_GET_PAGES: {
                     DownloadInfo info = mCurrentTask;
@@ -1257,9 +1354,14 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
                     DownloadInfo info = mCurrentTask;
                     mCurrentTask = null;
                     SpiderQueen spider = mCurrentSpider;
+                    SpiderQueen.OnSpiderListener listener = mCurrentSpiderListener;
                     mCurrentSpider = null;
+                    mCurrentSpiderListener = null;
                     // Release spider
                     if (spider != null) {
+                        if (listener != null) {
+                            spider.removeOnSpiderListener(listener);
+                        }
                         spider.removeOnSpiderListener(DownloadManager.this);
                         SpiderQueen.releaseSpiderQueen(spider, SpiderQueen.MODE_DOWNLOAD);
                     }
@@ -1298,6 +1400,7 @@ public class DownloadManager implements SpiderQueen.OnSpiderListener {
                 }
             }
 
+            mEmitter = null;
             mNotifyTaskPool.push(this);
         }
     }

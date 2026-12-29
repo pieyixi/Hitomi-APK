@@ -230,18 +230,18 @@ public class SpiderInfo {
         }
     }
 
-    public void write(@NonNull OutputStream os) {
+    public synchronized void write(@NonNull OutputStream os) {
         OutputStreamWriter writer = null;
         try {
             writer = new OutputStreamWriter(os);
             writer.write(VERSION_STR);
             writer.write(Integer.toString(VERSION));
             writer.write("\n");
-            writer.write(String.format("%08x", Math.max(startPage, 0))); // Avoid negative
+            writer.write(String.format(java.util.Locale.US, "%08x", Math.max(startPage, 0))); // Avoid negative
             writer.write("\n");
             writer.write(Long.toString(gid));
             writer.write("\n");
-            writer.write(token);
+            writer.write(token != null ? token : "");
             writer.write("\n");
             writer.write("1");
             writer.write("\n");
@@ -251,16 +251,20 @@ public class SpiderInfo {
             writer.write("\n");
             writer.write(Integer.toString(pages));
             writer.write("\n");
-            for (int i = 0; i < pTokenMap.size(); i++) {
-                int key = pTokenMap.keyAt(i);
-                String value = pTokenMap.valueAt(i);
-                if (TOKEN_FAILED.equals(value) || TextUtils.isEmpty(value)) {
-                    continue;
+            SparseArray<String> map = pTokenMap;
+            if (map != null) {
+                SparseArray<String> snapshot = map.clone();
+                for (int i = 0; i < snapshot.size(); i++) {
+                    int key = snapshot.keyAt(i);
+                    String value = snapshot.valueAt(i);
+                    if (TOKEN_FAILED.equals(value) || TextUtils.isEmpty(value)) {
+                        continue;
+                    }
+                    writer.write(Integer.toString(key));
+                    writer.write(" ");
+                    writer.write(value);
+                    writer.write("\n");
                 }
-                writer.write(Integer.toString(key));
-                writer.write(" ");
-                writer.write(value);
-                writer.write("\n");
             }
             writer.flush();
         } catch (IOException e) {
@@ -271,7 +275,7 @@ public class SpiderInfo {
         }
     }
 
-    public void updateSpiderInfo(SpiderInfo newInfo){
+    public synchronized void updateSpiderInfo(SpiderInfo newInfo){
         this.pages = newInfo.pages;
         this.gid = newInfo.gid;
         this.token = newInfo.token;
@@ -282,14 +286,32 @@ public class SpiderInfo {
     public synchronized void writeNewSpiderInfoToLocal(@NonNull SpiderDen spiderDen, Context context) {
         UniFile downloadDir = spiderDen.getDownloadDir();
         if (downloadDir != null) {
-            UniFile file = downloadDir.createFile(SPIDER_INFO_FILENAME);
-            try {
-                write(file.openOutputStream());
-            } catch (Throwable e) {
-                ExceptionUtils.throwIfFatal(e);
-                // Ignore
+            UniFile tmp = downloadDir.createFile(SPIDER_INFO_FILENAME + ".tmp");
+            if (tmp != null) {
+                try {
+                    write(tmp.openOutputStream());
+                    UniFile old = downloadDir.findFile(SPIDER_INFO_FILENAME);
+                    if (old != null) old.delete();
+                    if (!tmp.renameTo(SPIDER_INFO_FILENAME)) {
+                        UniFile target = downloadDir.createFile(SPIDER_INFO_FILENAME);
+                        if (target != null) write(target.openOutputStream());
+                        tmp.delete();
+                    }
+                } catch (Throwable e) {
+                    tmp.delete();
+                    ExceptionUtils.throwIfFatal(e);
+                }
+            } else {
+                UniFile file = downloadDir.createFile(SPIDER_INFO_FILENAME);
+                if (file != null) {
+                    try {
+                        write(file.openOutputStream());
+                    } catch (Throwable e) {
+                        ExceptionUtils.throwIfFatal(e);
+                    }
+                }
             }
-            // Read from cache
+            // Write to cache
             OutputStreamPipe pipe = EhApplication.getSpiderInfoCache(context).getOutputStreamPipe(Long.toString(gid));
             try {
                 pipe.obtain();

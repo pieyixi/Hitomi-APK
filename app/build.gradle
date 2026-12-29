@@ -3,7 +3,6 @@ apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "org.jetbrains.kotlin.plugin.parcelize"
 apply plugin: "org.jetbrains.kotlin.plugin.serialization"
 apply plugin: "org.jetbrains.kotlin.plugin.compose"
-apply plugin: "org.jetbrains.kotlin.kapt"
 apply plugin: "com.jaredsburrows.license"
 if (file('google-services.json').exists()) {
     apply plugin: 'com.google.gms.google-services'
@@ -149,8 +148,6 @@ dependencies {
     implementation 'org.conscrypt:conscrypt-android:2.5.3'
     implementation 'androidx.core:core-ktx:1.15.0'
 
-    implementation 'com.fpliu.ndk.pkg.prefab.android.21:libpng:1.6.37'
-    implementation 'com.getkeepsafe.relinker:relinker:1.4.4'
     implementation 'com.github.amlcurran.showcaseview:library:5.4.3'
     implementation 'com.github.ybq:Android-SpinKit:1.4.0'
     implementation 'com.alibaba:fastjson:1.2.83'
@@ -198,11 +195,6 @@ configurations.configureEach {
         exclude group: 'org.conscrypt', module: 'conscrypt-android'
     }
     resolutionStrategy {
-        force 'com.github.seven332:glgallery:25893283ca'
-        force 'com.github.seven332:glview:ba6aee61d7'
-        force 'com.github.seven332:glview-image:68d94b0fc2'
-        force 'com.github.seven332:image:09b43c0c68'
-
         exclude group: 'com.github.seven332', module: 'okhttp'
     }
 }

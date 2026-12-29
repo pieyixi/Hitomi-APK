@@ -19,9 +19,7 @@
 # WorkManager and Firebase discover these constructors at runtime.
 -keep,allowoptimization class * extends androidx.room.RoomDatabase { <init>(); }
 -keep,allowoptimization class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
-
-# libimage constructs the image wrapper through JNI.
--keep,allowoptimization class app.hitomi.core.lib.image.Image1 { <init>(long,int,int,int); }
+-keep class app.hitomi.engine.services.WatchlistWorker { *; }
 
 # liba7zip-extract-lite looks up its Java archive classes and stream helpers
 # by name, including wrappers that are instantiated only from native code.

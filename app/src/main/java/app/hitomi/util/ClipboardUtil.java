@@ -164,6 +164,26 @@ public class ClipboardUtil {
 
     @Nullable
     public static Announcer createAnnouncerFromClipboardUrl(String url) {
+        if (TextUtils.isEmpty(url)) {
+            return null;
+        }
+        java.util.regex.Matcher hitomiMatcher = java.util.regex.Pattern
+                .compile("hitomi\\.la/(?:galleries|reader|manga|doujinshi|cg|gamecg|anime|imageset|g)/[^\\s#?]*?(\\d+)(?:\\.html|/)")
+                .matcher(url);
+        if (hitomiMatcher.find()) {
+            try {
+                long gid = Long.parseLong(hitomiMatcher.group(1));
+                if (gid > 0) {
+                    Bundle args = new Bundle();
+                    args.putString(GalleryDetailScene.KEY_ACTION, GalleryDetailScene.ACTION_GID_TOKEN);
+                    args.putLong(GalleryDetailScene.KEY_GID, gid);
+                    args.putString(GalleryDetailScene.KEY_TOKEN, app.hitomi.integration.HitomiBridge.TOKEN);
+                    return new Announcer(GalleryDetailScene.class).setArgs(args);
+                }
+            } catch (NumberFormatException ignored) {
+            }
+        }
+
         GalleryDetailUrlParser.Result result1 = GalleryDetailUrlParser.parse(url, false);
         if (result1 != null) {
             Bundle args = new Bundle();

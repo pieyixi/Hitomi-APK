@@ -91,14 +91,18 @@ class WatchlistStore(
     private val onWatchesChanged: () -> Unit = {},
 ) {
     private val serializer = ListSerializer(Watch.serializer())
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val writeDispatcher = Dispatchers.IO.limitedParallelism(1)
+    private val scope = CoroutineScope(SupervisorJob() + writeDispatcher)
 
     private lateinit var store: DataStore<List<Watch>>
 
     var items: List<Watch> by mutableStateOf(emptyList())
         private set
 
-    fun init(context: Context) {
+    fun init(context: Context) = runBlocking { initAsync(context) }
+
+    suspend fun initAsync(context: Context) {
         store = DataStoreFactory.create(
             serializer = JsonListSerializer(serializer),
             corruptionHandler = ReplaceFileCorruptionHandler {
@@ -109,7 +113,7 @@ class WatchlistStore(
             produceFile = { context.dataStoreFile(fileName) },
         )
 
-        items = runBlocking { store.data.first() }
+        items = store.data.first()
 
         scope.launch { store.data.collect { items = it } }
     }
@@ -144,6 +148,7 @@ class WatchlistStore(
 
     // Mirror first, then the file: a menu reads the watch back the moment it
     // writes to it, the way [SetStore] does.
+    @Synchronized
     private fun update(transform: (List<Watch>) -> List<Watch>) {
         items = transform(items)
 

@@ -15,7 +15,7 @@ internal suspend fun <T : Any> loadOrderedPage(
     partial: ((List<T?>) -> Unit)?,
     load: suspend (Int) -> T,
 ): List<T> = coroutineScope {
-    val slots = Semaphore(6)
+    val slots = Semaphore(12)
     if (partial == null || ids.size < 2) {
         return@coroutineScope ids.map { id ->
             async(start = CoroutineStart.UNDISPATCHED) { slots.withPermit { load(id) } }
